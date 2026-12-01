@@ -22,6 +22,7 @@ import { Blobatar } from '@blobatar/react';
 import 'blobatar/motion.css';
 import { Icon, ChevronDownIcon, ChevronRightIcon } from '@/app/ui/icons';
 import { Bell } from '@/app/ui/bell';
+import { openPalette } from './palette';
 import { GROUPS, isActive, groupHasActive, type NavGroup, type NavItem } from './nav';
 import { UserMenu } from './user-menu';
 import { MobileDock } from './mobile-dock';
@@ -45,7 +46,8 @@ function readMode(): DockMode {
     const saved = localStorage.getItem(MODE_KEY);
     if (saved === 'dock' || saved === 'open') return saved;
   } catch { /* private mode */ }
-  return 'dock';
+  // The revamp makes the full rail the default; `[` still collapses it.
+  return 'open';
 }
 
 function writeMode(mode: DockMode) {
@@ -74,17 +76,19 @@ function DockIcon({ group, active, onExpand }: { group: NavGroup; active: boolea
   );
 }
 
-function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+function NavLink({ item, active, count }: { item: NavItem; active: boolean; count?: number }) {
   return (
     <Link href={item.href} className={`snav-link${active ? ' active' : ''}`}>
       <span className="snav-icon"><Icon name={item.icon} size={15} /></span>
       <span className="snav-label">{item.label}</span>
+      {count != null && count > 0 && <span className="rail-count">{count}</span>}
     </Link>
   );
 }
 
-function NavGroupBlock({ group, pathname, closed, onToggle }: {
+function NavGroupBlock({ group, pathname, closed, onToggle, counts }: {
   group: NavGroup; pathname: string; closed: boolean; onToggle: (id: string) => void;
+  counts: Record<string, number>;
 }) {
   const expanded = !closed;
   const active = groupHasActive(pathname, group);
@@ -98,7 +102,7 @@ function NavGroupBlock({ group, pathname, closed, onToggle }: {
       {expanded && (
         <div className="snav-items">
           {group.items.map((item) => (
-            <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+            <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} count={counts[item.href]} />
           ))}
         </div>
       )}
@@ -106,10 +110,19 @@ function NavGroupBlock({ group, pathname, closed, onToggle }: {
   );
 }
 
-function DockNav({ open, groups, pathname, closedGroups, onToggleGroup, onExpand }: {
+const RAIL_LINKS: NavItem[] = [
+  { href: '/account', label: 'account', icon: 'file-text' },
+  { href: '/billing', label: 'billing', icon: 'database' },
+  { href: '/keys', label: 'ssh keys', icon: 'key' },
+  { href: '/tokens', label: 'api tokens', icon: 'key' },
+  { href: '/notifications', label: 'notifications', icon: 'bell' },
+];
+
+function DockNav({ open, groups, pathname, closedGroups, onToggleGroup, onExpand, counts }: {
   open: boolean; groups: NavGroup[]; pathname: string;
   closedGroups: Record<string, boolean>;
   onToggleGroup: (id: string) => void; onExpand: () => void;
+  counts: Record<string, number>;
 }) {
   if (!open) {
     return (
@@ -122,11 +135,21 @@ function DockNav({ open, groups, pathname, closedGroups, onToggleGroup, onExpand
   }
   return (
     <>
+      <button className="rail-search" onClick={() => openPalette()} aria-label="search and commands">
+        <Icon name="search" size={14} />
+        <span>search</span>
+        <kbd>/</kbd>
+      </button>
       {groups.map((group) => (
         <NavGroupBlock
           key={group.id} group={group} pathname={pathname}
           closed={!!closedGroups[group.id]} onToggle={onToggleGroup}
+          counts={counts}
         />
+      ))}
+      <div className="rail-section">account</div>
+      {RAIL_LINKS.map((item) => (
+        <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
       ))}
     </>
   );
@@ -138,6 +161,12 @@ function DockFoot({ open, name, role, menuOpen, setMenuOpen }: {
 }) {
   return (
     <div className="dock-foot">
+      {open && (
+        <div className="rail-host">
+          <span className="rail-legend"><span className="rail-dot" />blade / prod</span>
+          <span>v2.0</span>
+        </div>
+      )}
       <div className="dock-user">
         <button
           className={`profilebtn dock-profile${open ? '' : ' dock-avatar'}`}
@@ -168,6 +197,30 @@ function useDockPad(mode: DockMode) {
   }, [mode]);
 }
 
+/** Rail counts come from the same one-payload feed the overview uses. A
+ *  failed fetch simply leaves the rail uncounted; it never blocks navigation. */
+function useRailCounts() {
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/home/summary', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((summary) => {
+        if (!alive || !summary) return;
+        const next: Record<string, number> = {};
+        if (Array.isArray(summary.instances) && summary.instances.length) next['/instances'] = summary.instances.length;
+        if (summary.pendingRequests > 0) {
+          next['/admin/requests'] = summary.pendingRequests;
+          next['/instances'] = summary.pendingRequests;
+        }
+        setCounts(next);
+      })
+      .catch(() => { /* rail works without counts */ });
+    return () => { alive = false; };
+  }, []);
+  return counts;
+}
+
 const SPRING = { type: 'spring', stiffness: 380, damping: 34, mass: 0.9 } as const;
 
 /** Panel geometry per state — all numbers so springs interpolate cleanly. */
@@ -180,9 +233,44 @@ function DockBackdrop({ onClose }: { onClose: () => void }) {
   return <div className="dock-backdrop" onClick={onClose} aria-hidden />;
 }
 
+/** Click anywhere outside the dock closes the user popup (dock mode has no
+ *  backdrop to catch it). */
+function useMenuDismiss(menuOpen: boolean, setMenuOpen: (open: boolean) => void) {
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (event: MouseEvent) => {
+      const aside = document.querySelector('.dock');
+      if (aside && !aside.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen, setMenuOpen]);
+}
+
+/** The `[` key and palette "show sidebar" both reach the dock through window events. */
+function useSidebarEvents(toggle: () => void, setDockMode: (mode: DockMode) => void) {
+  useEffect(() => {
+    const onToggle = () => toggle();
+    const onShow = () => setDockMode('open');
+    window.addEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
+    window.addEventListener(DOCK_SHOW_EVENT, onShow);
+    return () => {
+      window.removeEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
+      window.removeEventListener(DOCK_SHOW_EVENT, onShow);
+    };
+  }, [toggle, setDockMode]);
+}
+
 export function Sidebar({ name, role }: { name: string; role: string }) {
   const pathname = usePathname();
-  const [mode, setMode] = useState<DockMode>('dock');
+  const [mode, setMode] = useState<DockMode>('open');
   const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -208,35 +296,8 @@ export function Sidebar({ name, role }: { name: string; role: string }) {
     });
   }, []);
 
-  // Click anywhere outside the dock closes the user popup (dock mode has no
-  // backdrop to catch it).
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (event: MouseEvent) => {
-      const aside = document.querySelector('.dock');
-      if (aside && !aside.contains(event.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [menuOpen]);
-
-  useEffect(() => {
-    const onToggle = () => toggle();
-    const onShow = () => setDockMode('open');
-    window.addEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
-    window.addEventListener(DOCK_SHOW_EVENT, onShow);
-    return () => {
-      window.removeEventListener(SIDEBAR_TOGGLE_EVENT, onToggle);
-      window.removeEventListener(DOCK_SHOW_EVENT, onShow);
-    };
-  }, [toggle, setDockMode]);
+  useMenuDismiss(menuOpen, setMenuOpen);
+  useSidebarEvents(toggle, setDockMode);
 
   const toggleGroup = (id: string) => {
     setClosedGroups((prev) => {
@@ -247,6 +308,7 @@ export function Sidebar({ name, role }: { name: string; role: string }) {
   };
 
   const groups = GROUPS.filter((group) => !group.admin || role === 'admin');
+  const counts = useRailCounts();
   const open = mode === 'open';
   const geom = GEOM[mode];
 
@@ -269,6 +331,7 @@ export function Sidebar({ name, role }: { name: string; role: string }) {
       >
         <div className="dock-head">
           <Link href="/home" className="dock-brand" aria-label="machina home">machina</Link>
+          {open && <span className="rail-env">v2</span>}
           <button
             className="dock-collapse"
             onClick={toggle}
@@ -283,7 +346,7 @@ export function Sidebar({ name, role }: { name: string; role: string }) {
           <DockNav
             open={open} groups={groups} pathname={pathname}
             closedGroups={closedGroups} onToggleGroup={toggleGroup}
-            onExpand={() => setDockMode('open')}
+            onExpand={() => setDockMode('open')} counts={counts}
           />
         </nav>
 

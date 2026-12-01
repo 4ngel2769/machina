@@ -11,31 +11,27 @@ import { UserAdmin } from '@/app/ui/users';
 import { CustomBox } from '@/app/ui/custombox';
 import { DataGate } from '@/app/ui/datagate';
 import { Skeleton } from '@/app/ui/loaders';
+import { Kpi, KpiGrid, Panel } from '@/app/ui/shell';
 
 type UsersState = ReturnType<typeof useAdminUsers>;
 
 export function QuotasCard({ quotas, onSaved }: { quotas: UsersState['quotas']; onSaved: () => void }) {
   const host = quotas?.host;
   return (
-    <div className="card">
-      <h3>quotas</h3>
-      <div className="sub" style={{ marginTop: -6, marginBottom: 12 }}>
-        What each account is allowed to provision. Blank means unlimited, 0 means none.
-        Requests over quota are refused at request time, and re-checked when you approve.
-      </div>
+    <Panel
+      title="Quotas"
+      sub="What each account is allowed to provision. Blank means unlimited, 0 means none. Requests over quota are refused at request time, and re-checked when you approve."
+    >
       {host && (
-        <div className="hostcap">
-          <span>
-            <strong>{host.committed.running}</strong> running of 20 max
-          </span>
-          <span>
-            <strong>{Math.round(host.committed.memoryMb / 1024)}</strong> GB RAM committed
-            {host.capacity.memoryMb > 0 && <> of {Math.round((host.capacity.memoryMb * host.capacity.ramOvercommit) / 1024)} GB ceiling</>}
-          </span>
-          <span>
-            <strong>{host.committed.diskGb}</strong> GB disk committed
-          </span>
-        </div>
+        <KpiGrid>
+          <Kpi label="running" value={host.committed.running} note="of 20 max" />
+          <Kpi
+            label="RAM committed"
+            value={`${Math.round(host.committed.memoryMb / 1024)} GB`}
+            note={host.capacity.memoryMb > 0 ? <>of {Math.round((host.capacity.memoryMb * host.capacity.ramOvercommit) / 1024)} GB ceiling</> : undefined}
+          />
+          <Kpi label="disk committed" value={`${host.committed.diskGb} GB`} />
+        </KpiGrid>
       )}
       <DataGate
         data={quotas} loading={!quotas}
@@ -43,7 +39,7 @@ export function QuotasCard({ quotas, onSaved }: { quotas: UsersState['quotas']; 
       >
         {(loaded) => <QuotaEditor data={loaded} onSaved={onSaved} />}
       </DataGate>
-    </div>
+    </Panel>
   );
 }
 
@@ -51,15 +47,12 @@ export function UsersCard({ users, quotas, onChanged }: {
   users: User[]; quotas: UsersState['quotas']; onChanged: () => void;
 }) {
   return (
-    <div className="card">
-      <h3>users</h3>
-      <div className="sub" style={{ marginTop: -6, marginBottom: 14 }}>
-        Registration is closed — accounts exist only because an admin made one. Create, fund,
-        re-role, re-password, suspend and delete here. Allocation (what they may provision)
-        is managed below.
-      </div>
+    <Panel
+      title="Users"
+      sub="Registration is closed — accounts exist only because an admin made one. Create, fund, re-role, re-password, suspend and delete here. Allocation (what they may provision) is managed below."
+    >
       <UserAdmin users={users} allocations={quotas?.rows ?? []} onChanged={onChanged} />
-    </div>
+    </Panel>
   );
 }
 
@@ -72,9 +65,8 @@ export function OsAssignCard({ users, imgs, post }: {
   const [imgAssigned, setImgAssigned] = useState('');
 
   return (
-    <div className="card">
-      <h3>OS assignment per user</h3>
-      <div className="row">
+    <Panel title="OS assignment per user">
+      <div className="toolbar" style={{ marginBottom: 0 }}>
         <select value={imgPickUser} onChange={(event) => {
           setImgPickUser(event.target.value);
           const user = users.find((candidate) => candidate.id === event.target.value);
@@ -97,10 +89,8 @@ export function OsAssignCard({ users, imgs, post }: {
           void post({ op: 'setUserImage', userId: imgPickUser, imagePickable: imgPickable, assignedImageId: imgAssigned || null }, 'OS assignment');
         }}>save</button>
       </div>
-      <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>
-        When &quot;user can pick OS&quot; is off and an OS is assigned, the user cannot choose — the assigned OS is used automatically.
-      </div>
-    </div>
+      <div className="panel-sub">When &quot;user can pick OS&quot; is off and an OS is assigned, the user cannot choose — the assigned OS is used automatically.</div>
+    </Panel>
   );
 }
 
@@ -108,15 +98,12 @@ export function CustomBoxCard({ users, imgs, onCreated }: {
   users: User[]; imgs: Img[]; onCreated: () => void;
 }) {
   return (
-    <div className="card">
-      <h3>custom box (no preset)</h3>
-      <div className="sub" style={{ marginTop: -6, marginBottom: 14 }}>
-        Pick the cores, memory, disk and transfer allowance yourself. The spec becomes a
-        custom plan row attached to this one box, so it bills and counts toward quota like
-        any other.
-      </div>
+    <Panel
+      title="Custom box (no preset)"
+      sub="Pick the cores, memory, disk and transfer allowance yourself. The spec becomes a custom plan row attached to this one box, so it bills and counts toward quota like any other."
+    >
       <CustomBox users={users} images={imgs} onCreated={onCreated} />
-    </div>
+    </Panel>
   );
 }
 
@@ -129,9 +116,8 @@ export function AssignBoxCard({ users, plans, imgs, post }: {
   const [assignPlanId, setAssignPlanId] = useState('');
   const [assignImageId, setAssignImageId] = useState('');
   return (
-    <div className="card">
-      <h3>assign a box to a user</h3>
-      <div className="row">
+    <Panel title="Assign a box to a user">
+      <div className="toolbar" style={{ marginBottom: 0 }}>
         <select value={assignUserId} onChange={(event) => setAssignUserId(event.target.value)} style={{ maxWidth: 190 }}>
           <option value="">select user…</option>
           {users.filter((user) => user.role === 'user').map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
@@ -150,6 +136,6 @@ export function AssignBoxCard({ users, plans, imgs, post }: {
           setAssignName('');
         }}>create</button>
       </div>
-    </div>
+    </Panel>
   );
 }

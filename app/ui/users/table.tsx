@@ -35,7 +35,7 @@ export function CreateForm({ send, busy }: CreateProps) {
   }
 
   return (
-    <form onSubmit={create} className="row" style={{ marginBottom: 14 }}>
+    <form onSubmit={create} className="toolbar" style={{ marginBottom: 14 }}>
       <div className="qfield">
         <span>username</span>
         <input style={{ width: 150 }} value={name} onChange={(event) => setName(event.target.value)}
@@ -67,9 +67,9 @@ export function CreateForm({ send, busy }: CreateProps) {
 
 function AllocCell({ user, allocation }: { user: AdminUser; allocation: Allocation | undefined }) {
   const quota = allocation?.quota;
-  if (!quota) return <td className="muted" style={{ fontSize: 11 }}>not set (unlimited)</td>;
+  if (!quota) return <td className="num muted" style={{ fontSize: 11 }}>not set (unlimited)</td>;
   return (
-    <td className="muted" style={{ fontSize: 11 }}>
+    <td className="num muted" style={{ fontSize: 11 }}>
       VMs {allocation?.usage.vms}/{bound(quota.maxVms)} · vCPU {allocation?.usage.vcpus}/{bound(quota.maxVcpus)} · RAM{' '}
       {Math.round((allocation?.usage.memoryMb ?? 0) / 1024)}/{quota.maxMemoryMb === null ? '∞' : Math.round(quota.maxMemoryMb / 1024)}GB
     </td>
@@ -77,9 +77,9 @@ function AllocCell({ user, allocation }: { user: AdminUser; allocation: Allocati
 }
 
 function OsCell({ user }: { user: AdminUser }) {
-  if (user.role === 'admin') return <td className="muted" style={{ fontSize: 12 }}>—</td>;
-  const text = user.imagePickable ? 'pickable' : `assigned: ${user.assignedImageId ?? 'none'}`;
-  return <td className="muted" style={{ fontSize: 12 }}>{text}</td>;
+  if (user.role === 'admin') return <td className="muted">—</td>;
+  if (user.imagePickable) return <td><span className="tag blue">pickable</span></td>;
+  return <td><span className="tag violet">assigned: {user.assignedImageId ?? 'none'}</span></td>;
 }
 
 function FundingControls({ user, state }: { user: AdminUser; state: UserAdminState }) {
@@ -105,7 +105,7 @@ function ManageRow({ user, state, suspended }: { user: AdminUser; state: UserAdm
   return (
     <tr>
       <td colSpan={6} className="quotaedit">
-        <div className="row" style={{ marginBottom: 10 }}>
+        <div className="toolbar" style={{ marginBottom: 10 }}>
           <div className="qfield">
             <span>set password</span>
             <input style={{ width: 170 }} value={state.pw} onChange={(event) => state.setPw(event.target.value)}
@@ -121,7 +121,7 @@ function ManageRow({ user, state, suspended }: { user: AdminUser; state: UserAdm
           <FundingControls user={user} state={state} />
         </div>
 
-        <div className="row">
+        <div className="toolbar" style={{ marginBottom: 0 }}>
           <div className="qfield">
             <span>role</span>
             <select
@@ -169,20 +169,22 @@ function UserRow({ user, allocation, state }: { user: AdminUser; allocation: All
     <>
       <tr>
         <td>
-          <div>
-            {user.name} {user.role === 'admin' && <span className="badge">admin</span>}
+          <div className="strong">
+            {user.name} {user.role === 'admin' && <span className="tag violet">admin</span>}
           </div>
           <div className="muted" style={{ fontSize: 11 }}>
-            {user.instanceCount} VM{user.instanceCount === 1 ? '' : 's'} · {user.keyCount} key{user.keyCount === 1 ? '' : 's'} · since {new Date(user.createdAt).toLocaleDateString()}
+            <span className="num">{user.instanceCount}</span> VM{user.instanceCount === 1 ? '' : 's'} · <span className="num">{user.keyCount}</span> key{user.keyCount === 1 ? '' : 's'} · since <span className="num">{new Date(user.createdAt).toLocaleDateString()}</span>
           </div>
         </td>
-        <td className="mono">{money(user.balanceCents)}</td>
+        <td className="num">{money(user.balanceCents)}</td>
         <AllocCell user={user} allocation={allocation} />
         <OsCell user={user} />
         <td>
-          {suspended
-            ? <span className="badge error">suspended</span>
-            : <span className="badge ready">active</span>}
+          <span className="chipset">
+            {suspended
+              ? <span className="tag amber">suspended</span>
+              : <span className="tag green">active</span>}
+          </span>
         </td>
         <td className="snapacts">
           <button onClick={() => open && state.topupFor === user.id ? state.closeTopup() : state.startTopup(user.id)}>
@@ -200,16 +202,24 @@ export function UserTable({ users, allocations, state }: {
   users: AdminUser[]; allocations: Allocation[]; state: UserAdminState;
 }) {
   const allocOf = (id: string) => allocations.find((allocation) => allocation.userId === id);
+  const suspended = users.filter((user) => allocOf(user.id)?.quota.suspended).length;
   return (
     <div className="tablewrap">
-      <table className="quotatable">
-        <thead>
-          <tr><th>account</th><th>credit</th><th>allocation</th><th>OS mode</th><th>state</th><th /></tr>
-        </thead>
-        <tbody>
-          {users.map((user) => <UserRow key={user.id} user={user} allocation={allocOf(user.id)} state={state} />)}
-        </tbody>
-      </table>
+      <div className="dtable-wrap">
+        <table className="dtable">
+          <thead>
+            <tr><th>account</th><th>credit</th><th>allocation</th><th>OS mode</th><th>state</th><th /></tr>
+          </thead>
+          <tbody>
+            {users.map((user) => <UserRow key={user.id} user={user} allocation={allocOf(user.id)} state={state} />)}
+          </tbody>
+        </table>
+      </div>
+      <div className="dtable-foot">
+        <span><strong>{users.length}</strong> accounts</span>
+        <span><strong>{users.length - suspended}</strong> active</span>
+        <span><strong>{suspended}</strong> suspended</span>
+      </div>
     </div>
   );
 }

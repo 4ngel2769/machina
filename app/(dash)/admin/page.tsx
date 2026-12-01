@@ -8,16 +8,18 @@
 import Link from 'next/link';
 import { useAdminOverview } from './use';
 import { Empty } from '@/app/ui/loaders';
+import { Kpi, KpiGrid, PageHeader, Panel } from '@/app/ui/shell';
 import type { Aud } from './types';
 
 function Metric({ label, value, href }: { label: string; value: string | number; href?: string }) {
-  const inner = (
-    <div className="metric">
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-    </div>
+  return (
+    <Kpi
+      label={label}
+      value={href
+        ? <Link href={href} className="link-arrow" style={{ color: 'inherit' }}>{value}</Link>
+        : value}
+    />
   );
-  return href ? <Link href={href} style={{ textDecoration: 'none', color: 'inherit' }}>{inner}</Link> : inner;
 }
 
 function pendingReqs(reqs: { status: string }[]) {
@@ -26,26 +28,36 @@ function pendingReqs(reqs: { status: string }[]) {
 
 function AuditPreview({ aud }: { aud: Aud[] }) {
   return (
-    <div className="card">
-      <h3>recent activity</h3>
+    <Panel
+      title="Recent activity"
+      sub="newest entries from the audit log"
+      actions={<Link href="/admin/audit" className="link-arrow" style={{ fontSize: 12, color: 'var(--accent)' }}>full audit log →</Link>}
+    >
       {aud.length === 0 ? <Empty icon="file-text" text="no audit entries" /> : (
-        <table>
-          <tbody>
-            {aud.map((entry) => (
-              <tr key={entry.id}>
-                <td style={{ whiteSpace: 'nowrap' }}>{new Date(entry.ts).toLocaleString()}</td>
-                <td>{entry.actorName ?? '—'}</td>
-                <td>{entry.action}</td>
-                <td className="mono">{entry.target ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="tablewrap">
+          <div className="dtable-wrap">
+            <table className="dtable">
+              <thead>
+                <tr><th>when</th><th>actor</th><th>action</th><th>target</th></tr>
+              </thead>
+              <tbody>
+                {aud.map((entry) => (
+                  <tr key={entry.id}>
+                    <td className="num">{new Date(entry.ts).toLocaleString()}</td>
+                    <td>{entry.actorName ?? '—'}</td>
+                    <td>{entry.action}</td>
+                    <td className="num">{entry.target ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="dtable-foot">
+            <span><strong>{aud.length}</strong> entries in view</span>
+          </div>
+        </div>
       )}
-      <div style={{ marginTop: 10 }}>
-        <Link href="/admin/audit" style={{ fontSize: 12 }}>full audit log →</Link>
-      </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -55,24 +67,25 @@ export default function AdminPage() {
 
   return (
     <>
-      <h1>admin</h1>
-      <div className="sub">platform at a glance — manage details under admin in the dock</div>
+      <PageHeader
+        eyebrow="admin / overview"
+        title="Admin"
+        meta="platform at a glance — manage details from the admin section"
+      />
 
-      <div className="metrics">
-        <div className="metrics-stats">
-          <Metric label="accounts" value={admin.users.length} href="/admin/users" />
-          <Metric label="plans" value={admin.plans.length} href="/admin/plans" />
-          <Metric label="images" value={admin.imgs.length} href="/admin/images" />
-          <Metric label="pending requests" value={pendingReqs(admin.reqs)} href="/admin/requests" />
-          <Metric label="deletion requests" value={pendingReqs(admin.delReqs)} href="/admin/requests" />
-          {host && (
-            <Metric
-              label="host capacity"
-              value={`${host.committed.running} running · ${Math.round(host.committed.memoryMb / 1024)}GB RAM · ${host.committed.diskGb}GB disk`}
-            />
-          )}
-        </div>
-      </div>
+      <KpiGrid>
+        <Metric label="accounts" value={admin.users.length} href="/admin/users" />
+        <Metric label="plans" value={admin.plans.length} href="/admin/plans" />
+        <Metric label="images" value={admin.imgs.length} href="/admin/images" />
+        <Metric label="pending requests" value={pendingReqs(admin.reqs)} href="/admin/requests" />
+        <Metric label="deletion requests" value={pendingReqs(admin.delReqs)} href="/admin/requests" />
+        {host && (
+          <Kpi
+            label="host capacity"
+            value={`${host.committed.running} running · ${Math.round(host.committed.memoryMb / 1024)}GB RAM · ${host.committed.diskGb}GB disk`}
+          />
+        )}
+      </KpiGrid>
 
       <AuditPreview aud={admin.aud} />
     </>

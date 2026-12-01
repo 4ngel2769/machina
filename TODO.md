@@ -94,7 +94,7 @@ All items addressed on branch `v2-todo` (2026-11-16).
       table as truth, custom plans as plans rows.
       → written; extended with spend cap, accrued, rate floor, module
         boundaries, toast rule.
-- [x] Verify CI runs `bun run build` (not just typecheck+lint).
+- [x] Verify CI runs `bun run build` alongside typecheck and lint.
       → `.github/workflows/ci.yml` runs typecheck, lint, test AND build.
 - [x] CSS layering: `.profilemenu` defined after `.dock-menu` caused the
       popup cascade bug. Split globals.css or add ordering convention; kill

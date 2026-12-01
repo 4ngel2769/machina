@@ -9,7 +9,8 @@ import Link from 'next/link';
 import { useToast } from '@/app/ui/toast';
 import { DataGate } from '@/app/ui/datagate';
 import { useMinVisible } from '@/app/ui/loaders';
-import { InfoIcon, CheckIcon, WarnIcon, XIcon, BellIcon } from '@/app/ui/icons';
+import { PageHeader, Panel, TabStrip } from '@/app/ui/shell';
+import { InfoIcon, CheckIcon, WarnIcon, XIcon } from '@/app/ui/icons';
 import type { ReactNode } from 'react';
 
 type Notification = {
@@ -26,6 +27,9 @@ const KIND_ICON: Record<Notification['kind'], ReactNode> = {
 };
 const KIND_COLOR: Record<Notification['kind'], string> = {
   info: 'var(--accent)', ok: 'var(--ok)', warn: 'var(--warn)', error: 'var(--danger)',
+};
+const KIND_TAG: Record<Notification['kind'], 'blue' | 'green' | 'amber' | ''> = {
+  info: 'blue', ok: 'green', warn: 'amber', error: '',
 };
 
 function ago(ts: number): string {
@@ -66,14 +70,23 @@ export default function NotificationsPage() {
   };
 
   const shown = (items ?? []).filter((item) => filter === 'all' || item.readAt === null);
+  const unread = items ? items.filter((item) => item.readAt === null).length : null;
 
   return (
     <>
-      <NotificationsHeader
-        unread={items ? items.filter((item) => item.readAt === null).length : null}
-        filter={filter}
-        setFilter={setFilter}
-        onReadAll={() => void act('read-all')}
+      <PageHeader
+        eyebrow="workspace / activity"
+        title="Notifications"
+        meta={unread === null ? 'loading…' : `${unread} unread`}
+        actions={<button onClick={() => void act('read-all')}>mark all read</button>}
+      />
+      <TabStrip
+        tabs={[
+          { key: 'all' as const, label: 'all', count: items?.length },
+          { key: 'unread' as const, label: 'unread', count: unread ?? undefined },
+        ]}
+        value={filter}
+        onChange={setFilter}
       />
       <NotificationBody ready={ready} items={items} shown={shown} filter={filter} act={act} />
     </>
@@ -99,53 +112,40 @@ function NotificationBody({ ready, items, shown, filter, act }: {
   );
 }
 
-function NotificationsHeader({ unread, filter, setFilter, onReadAll }: {
-  unread: number | null;
-  filter: 'all' | 'unread';
-  setFilter: (mode: 'all' | 'unread') => void;
-  onReadAll: () => void;
-}) {
-  return (
-    <>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
-        <h1 style={{ marginBottom: 0 }}>notifications</h1>
-        <div className="spacer" />
-        <div style={{ display: 'flex', gap: 8 }}>
-          {(['all', 'unread'] as const).map((mode) => (
-            <button key={mode} className={filter === mode ? 'primary' : ''} onClick={() => setFilter(mode)}>{mode}</button>
-          ))}
-          <button onClick={onReadAll}>mark all read</button>
-        </div>
-      </div>
-      <div className="sub">{unread === null ? 'loading…' : `${unread} unread`}</div>
-    </>
-  );
-}
-
 function NotificationList({ items, act }: { items: Notification[]; act: (op: string, id?: string) => Promise<void> }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {items.map((item) => {
-        const unread = item.readAt === null;
-        const inner = (
-          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-            <span aria-hidden style={{ color: KIND_COLOR[item.kind], width: 16, marginTop: 3, flex: 'none', display: 'inline-flex' }}>
-              {KIND_ICON[item.kind]}
-            </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: unread ? 600 : 400 }}>{item.title}</div>
-              {item.body && <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{item.body}</div>}
-              <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>{ago(item.createdAt)}</div>
-            </div>
-            {unread && <span className="jobdot run" aria-label="unread" />}
-          </div>
-        );
-        return (
-          <div key={item.id} className="card" style={{ padding: '12px 16px', margin: 0, opacity: unread ? 1 : 0.65 }}>
-            {item.link ? <Link href={item.link} onClick={() => { if (unread) void act('read', item.id); }}>{inner}</Link> : inner}
-          </div>
-        );
-      })}
-    </div>
+    <Panel title="Activity" sub="warnings, errors and confirmations">
+      <div className="tablewrap">
+        <div className="dtable-wrap">
+          <table className="dtable">
+            <thead><tr><th style={{ width: 24 }} /><th>kind</th><th>notification</th><th>detail</th><th>when</th></tr></thead>
+            <tbody>
+              {items.map((item) => {
+                const unread = item.readAt === null;
+                return (
+                  <tr key={item.id} style={{ opacity: unread ? 1 : 0.65 }}>
+                    <td>{unread && <span className="jobdot run" aria-label="unread" />}</td>
+                    <td><span className={`tag ${KIND_TAG[item.kind]}`} style={item.kind === 'error' ? { color: 'var(--danger)' } : undefined}>{item.kind}</span></td>
+                    <td className="strong">
+                      <span className="chipset">
+                        <span aria-hidden style={{ color: KIND_COLOR[item.kind], width: 16, display: 'inline-flex' }}>
+                          {KIND_ICON[item.kind]}
+                        </span>
+                        {item.link
+                          ? <Link href={item.link} onClick={() => { if (unread) void act('read', item.id); }}>{item.title}</Link>
+                          : item.title}
+                      </span>
+                    </td>
+                    <td className="muted">{item.body}</td>
+                    <td className="num" title={new Date(item.createdAt).toLocaleString()}>{ago(item.createdAt)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="dtable-foot"><span><strong>{items.length}</strong> shown</span></div>
+      </div>
+    </Panel>
   );
 }

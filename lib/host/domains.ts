@@ -1,5 +1,5 @@
 /**
- * Every libvirt domain on the host, not just machina's.
+ * List every libvirt domain on the host, including domains outside machina.
  *
  * Machina owns some of these (it created them from an instance row) and the
  * operator owns the rest. Both are shown, but ownership is carried explicitly

@@ -22,22 +22,28 @@ function fmtTs(iso: string | null): string {
 function EnvTable({ env }: { env: ContainerDetail['env'] }) {
   if (!env.length) return <span className="muted">none</span>;
   return (
-    <table style={{ marginTop: 4 }}>
-      <thead><tr><th>name</th><th>value</th><th>len</th></tr></thead>
-      <tbody>
-        {env.map((entry) => (
-          <tr key={entry.name}>
-            <td className="mono">{entry.name}</td>
-            <td className="mono muted">{entry.value || '(empty)'}</td>
-            <td className="mono muted">{entry.len}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="tablewrap">
+      <div className="dtable-wrap">
+        <table className="dtable">
+          <thead><tr><th>name</th><th>value</th><th>len</th></tr></thead>
+          <tbody>
+            {env.map((entry) => (
+              <tr key={entry.name}>
+                <td className="num">{entry.name}</td>
+                <td className="num muted">{entry.value || '(empty)'}</td>
+                <td className="num muted">{entry.len}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="dtable-foot"><span><strong>{env.length}</strong> variables</span></div>
+    </div>
   );
 }
 
 export function InspectPanel({ detail }: { detail: ContainerDetail }) {
+  const stateColor = detail.state === 'running' ? 'green' : detail.state === 'paused' ? 'amber' : '';
   return (
     <div>
       <h3>container</h3>
@@ -53,7 +59,7 @@ export function InspectPanel({ detail }: { detail: ContainerDetail }) {
 
       <h3 style={{ marginTop: 18 }}>runtime</h3>
       <dl className="kv">
-        <Row k="state" v={<span className={`badge ${detail.state === 'running' ? 'running' : 'stopped'}`}>{detail.state}</span>} mono={false} />
+        <Row k="state" v={<span className={`tag ${stateColor}`}>{detail.state}</span>} mono={false} />
         <Row k="status" v={detail.status} mono={false} />
         <Row k="health" v={detail.health} mono={false} />
         <Row k="started" v={fmtTs(detail.startedAt)} mono={false} />
@@ -74,36 +80,46 @@ export function InspectPanel({ detail }: { detail: ContainerDetail }) {
         <Row k="networks" v={detail.networks.join(', ')} mono={false} />
       </dl>
       {detail.ports.length > 0 && (
-        <table style={{ marginTop: 8 }}>
-          <thead><tr><th>private</th><th>public</th><th>proto</th></tr></thead>
-          <tbody>
-            {detail.ports.map((port, index) => (
-              <tr key={index}>
-                <td className="mono">{port.private}</td>
-                <td className="mono">{port.public ?? '—'}</td>
-                <td className="mono muted">{port.type}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="tablewrap" style={{ marginTop: 8 }}>
+          <div className="dtable-wrap">
+            <table className="dtable">
+              <thead><tr><th>private</th><th>public</th><th>proto</th></tr></thead>
+              <tbody>
+                {detail.ports.map((port, index) => (
+                  <tr key={index}>
+                    <td className="num">{port.private}</td>
+                    <td className="num">{port.public ?? '—'}</td>
+                    <td className="num muted">{port.type}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="dtable-foot"><span><strong>{detail.ports.length}</strong> published ports</span></div>
+        </div>
       )}
 
       <h3 style={{ marginTop: 18 }}>mounts</h3>
       {detail.mounts.length === 0 && <div className="muted">no mounts</div>}
       {detail.mounts.length > 0 && (
-        <table style={{ marginTop: 4 }}>
-          <thead><tr><th>type</th><th>source</th><th>destination</th><th>rw</th></tr></thead>
-          <tbody>
-            {detail.mounts.map((mount, index) => (
-              <tr key={index}>
-                <td className="mono muted">{mount.type}</td>
-                <td className="mono" style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={mount.source}>{mount.source}</td>
-                <td className="mono">{mount.destination}</td>
-                <td className="mono muted">{mount.rw ? 'rw' : 'ro'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="tablewrap">
+          <div className="dtable-wrap">
+            <table className="dtable">
+              <thead><tr><th>type</th><th>source</th><th>destination</th><th>rw</th></tr></thead>
+              <tbody>
+                {detail.mounts.map((mount, index) => (
+                  <tr key={index}>
+                    <td className="num muted">{mount.type}</td>
+                    <td className="num" style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis' }} title={mount.source}>{mount.source}</td>
+                    <td className="num">{mount.destination}</td>
+                    <td className="num muted">{mount.rw ? 'rw' : 'ro'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="dtable-foot"><span><strong>{detail.mounts.length}</strong> mounts</span></div>
+        </div>
       )}
 
       <h3 style={{ marginTop: 18 }}>environment</h3>

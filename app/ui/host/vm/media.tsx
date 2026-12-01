@@ -3,8 +3,8 @@
 'use client';
 
 import { Ring, Empty } from '@/app/ui/loaders';
+import { Panel } from '@/app/ui/shell';
 import { Field } from '../shared';
-import { isosOf } from './actions';
 import { fieldValue, pickedFile } from './form';
 import type { Detail, IsoList, Op } from './types';
 
@@ -21,8 +21,8 @@ function MediaRow({ disk, busy, op }: {
   };
   return (
     <tr>
-      <td className="mono">{disk.target}</td><td>{disk.bus}</td>
-      <td className="mono muted" style={{ maxWidth: 380, overflow: 'hidden', textOverflow: 'ellipsis' }}>{mediaName(disk.source)}</td>
+      <td className="num strong">{disk.target}</td><td>{disk.bus}</td>
+      <td className="num muted" style={{ maxWidth: 380, overflow: 'hidden', textOverflow: 'ellipsis' }}>{mediaName(disk.source)}</td>
       <td style={{ textAlign: 'right' }}>
         <button disabled={!!busy} onClick={eject}>eject</button>
       </td>
@@ -40,12 +40,12 @@ function SpiceRow({ vm, running, busy, op }: { vm: Detail; running: boolean; bus
   const state = vm.spice ? `enabled on 127.0.0.1:${vm.spice.port}` : 'off';
   const hint = running ? 'stop the VM to change the console' : vm.spice ? `remote-viewer spice://127.0.0.1:${vm.spice.port}` : '';
   return (
-    <div className="row" style={{ marginTop: 10, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-      <Field label="spice console"><span className="muted" style={{ fontSize: 12 }}>{state}</span></Field>
+    <div className="toolbar" style={{ marginTop: 10, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+      <Field label="spice console"><span className="muted">{state}</span></Field>
       <button disabled={!!busy || running} onClick={() => void op({ op: 'spice', on: !vm.spice }, vm.spice ? 'disable spice' : 'enable spice')}>
         {vm.spice ? 'disable' : 'enable'}
       </button>
-      <span className="muted" style={{ fontSize: 12 }}>{hint}</span>
+      <span className="muted">{hint}</span>
     </div>
   );
 }
@@ -61,16 +61,20 @@ export function MediaCard({ vm, running, busy, op, isos, maxGb, uploadBusy, onUp
   };
   const upload = () => onUpload(pickedFile('iso-file'));
   return (
-    <div className="card" style={{ marginTop: 14 }}>
-      <h3>media</h3>
+    <Panel title="media">
       {drives.length === 0 ? <Empty icon="disc" text="no cdrom attached" /> : (
-        <table>
-          <thead><tr><th>target</th><th>bus</th><th>media</th><th /></tr></thead>
-          <tbody>{drives.map((disk) => <MediaRow key={disk.target + disk.source} disk={disk} busy={busy} op={op} />)}</tbody>
-        </table>
+        <div className="tablewrap">
+          <div className="dtable-wrap">
+            <table className="dtable">
+              <thead><tr><th>target</th><th>bus</th><th>media</th><th /></tr></thead>
+              <tbody>{drives.map((disk) => <MediaRow key={disk.target + disk.source} disk={disk} busy={busy} op={op} />)}</tbody>
+            </table>
+          </div>
+          <div className="dtable-foot"><span><strong>{drives.length}</strong> cdrom drives</span></div>
+        </div>
       )}
 
-      <div className="row" style={{ marginTop: 10 }}>
+      <div className="toolbar">
         <Field label="insert iso">
           <select id="iso-pick" defaultValue="" style={{ minWidth: 220 }}>
             <option value="">select…</option>
@@ -78,10 +82,10 @@ export function MediaCard({ vm, running, busy, op, isos, maxGb, uploadBusy, onUp
           </select>
         </Field>
         <button disabled={!!busy || running || !isos.length} onClick={insert}>insert</button>
-        <span className="muted" style={{ fontSize: 12 }}>{insertHint(running, isos)}</span>
+        <span className="muted">{insertHint(running, isos)}</span>
       </div>
 
-      <div className="row" style={{ marginTop: 10, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+      <div className="toolbar" style={{ marginTop: 10, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
         <Field label={`upload iso (max ${maxGb} GB)`}>
           <input id="iso-file" type="file" accept=".iso,application/x-iso9660-image" />
         </Field>
@@ -89,6 +93,6 @@ export function MediaCard({ vm, running, busy, op, isos, maxGb, uploadBusy, onUp
       </div>
 
       <SpiceRow vm={vm} running={running} busy={busy} op={op} />
-    </div>
+    </Panel>
   );
 }

@@ -8,6 +8,7 @@ import { useToast } from '@/app/ui/toast';
 import { DataGate } from '@/app/ui/datagate';
 import { Skeleton } from '@/app/ui/loaders';
 import { ArrowLeftIcon } from '@/app/ui/icons';
+import { PageHeader, Panel } from '@/app/ui/shell';
 import { usePoll } from './shared';
 import { maxIsoGb, useIsoUpload, useVmOp, isosOf } from './vm/actions';
 import { VmHeader, VmStats } from './vm/header';
@@ -62,13 +63,19 @@ export function HostVm({ name }: { name: string }) {
   const live = query.payload?.live;
   const cpuPct = useCpuHist(live, vm ? vm.vcpu : 1);
 
-  if (query.error) return <><h1>{name}</h1><div className="notice err" style={{ marginTop: 12 }}>{query.error}</div><Link href="/host" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ArrowLeftIcon size={13} /> host</Link></>;
+  if (query.error) return (
+    <>
+      <PageHeader eyebrow="libvirt domain" title={name} />
+      <div className="notice err">{query.error}</div>
+      <Link href="/host" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ArrowLeftIcon size={13} /> host</Link>
+    </>
+  );
   if (!vm) {
     return (
       <DataGate
         data={null} loading={!query.error}
         emptyIcon="cpu" emptyText="reading the domain…"
-        skeleton={<><h1>{name}</h1><div className="card"><Skeleton h={200} /></div></>}
+        skeleton={<><PageHeader eyebrow="libvirt domain" title={name} /><div className="panel"><Skeleton h={200} /></div></>}
       >
         {() => null}
       </DataGate>
@@ -96,8 +103,7 @@ export function HostVm({ name }: { name: string }) {
       <SnapshotsCard snaps={snapsOf(query.payload)} busy={busy} op={op} />
 
       {vm.system && (
-        <div className="card" style={{ marginTop: 14 }}>
-          <h3>definition</h3>
+        <Panel title="definition">
           <div className="muted" style={{ marginBottom: 10 }}>
             This domain is not managed by machina. Removing its definition keeps the disk files.
           </div>
@@ -105,7 +111,7 @@ export function HostVm({ name }: { name: string }) {
             onClick={() => { if (confirm(`remove the definition of ${vm.name}? disks are kept.`)) void op({ op: 'undefine' }, 'undefine'); }}>
             remove definition
           </button>
-        </div>
+        </Panel>
       )}
     </>
   );

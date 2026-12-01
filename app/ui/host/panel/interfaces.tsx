@@ -4,6 +4,7 @@
 
 import { useState } from 'react';
 import { Ring, Empty } from '@/app/ui/loaders';
+import { Panel } from '@/app/ui/shell';
 import { bytes, rate, Field, Spark } from '../shared';
 import type { Iface, Post } from './types';
 import { ArrowRightIcon } from '@/app/ui/icons';
@@ -28,35 +29,40 @@ function masterCell(iface: Iface): React.ReactNode {
 
 function IfaceTable({ rows, busy, post }: { rows: Iface[]; busy: string; post: Post }) {
   return (
-    <table>
-      <thead><tr>
-        <th>interface</th><th>kind</th><th>managed by</th><th>addresses</th><th>state</th>
-        <th>rx</th><th>tx</th><th>total rx / tx</th><th>graph</th><th />
-      </tr></thead>
-      <tbody>
-        {rows.map((iface) => (
-          <tr key={iface.name}>
-            <td className="mono">{masterCell(iface)}</td>
-            <td>{iface.kind}</td>
-            <td>{driverCell(iface)}</td>
-            <td className="mono">{addrCell(iface)}</td>
-            <td><span className="muted">{iface.state}</span></td>
-            <td className="mono">{rate(iface.rxBps)}</td>
-            <td className="mono">{rate(iface.txBps)}</td>
-            <td className="mono muted">{bytes(iface.rxBytes)} / {bytes(iface.txBytes)}</td>
-            <td style={{ width: 110 }}><Spark series={iface.series} /></td>
-            <td style={{ textAlign: 'right' }}>
-              {iface.driver === 'networkmanager' && REMOVABLE.test(iface.kind) && (
-                <button style={{ color: 'var(--danger, #f87171)' }} disabled={!!busy}
-                  onClick={() => { if (confirm(`remove ${iface.name}?`)) void post('/api/host/iface', { op: 'delete', name: iface.name }, `delete ${iface.name}`); }}>
-                  remove
-                </button>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="tablewrap">
+      <div className="dtable-wrap">
+        <table className="dtable">
+          <thead><tr>
+            <th>interface</th><th>kind</th><th>managed by</th><th>addresses</th><th>state</th>
+            <th>rx</th><th>tx</th><th>total rx / tx</th><th>graph</th><th />
+          </tr></thead>
+          <tbody>
+            {rows.map((iface) => (
+              <tr key={iface.name}>
+                <td className="num strong">{masterCell(iface)}</td>
+                <td>{iface.kind}</td>
+                <td>{driverCell(iface)}</td>
+                <td className="num">{addrCell(iface)}</td>
+                <td><span className={`tag ${iface.state === 'up' ? 'green' : ''}`}>{iface.state}</span></td>
+                <td className="num">{rate(iface.rxBps)}</td>
+                <td className="num">{rate(iface.txBps)}</td>
+                <td className="num muted">{bytes(iface.rxBytes)} / {bytes(iface.txBytes)}</td>
+                <td style={{ width: 110 }}><Spark series={iface.series} /></td>
+                <td style={{ textAlign: 'right' }}>
+                  {iface.driver === 'networkmanager' && REMOVABLE.test(iface.kind) && (
+                    <button style={{ color: 'var(--danger, #f87171)' }} disabled={!!busy}
+                      onClick={() => { if (confirm(`remove ${iface.name}?`)) void post('/api/host/iface', { op: 'delete', name: iface.name }, `delete ${iface.name}`); }}>
+                      remove
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="dtable-foot"><span><strong>{rows.length}</strong> interfaces</span></div>
+    </div>
   );
 }
 
@@ -117,9 +123,8 @@ function IfaceForm({ busy, post }: { busy: string; post: Post }) {
     if (ok) setForm({ ...form, name: '', ports: '', parent: '', vlanId: '', address: '' });
   };
   return (
-    <div className="card" style={{ marginTop: 16 }}>
-      <h3>add an interface</h3>
-      <div className="row">
+    <Panel title="add an interface">
+      <div className="toolbar">
         <Field label="type">
           <select value={kind} onChange={(event) => setKind(event.target.value)}>
             <option value="bridge">bridge</option><option value="vlan">vlan</option>
@@ -139,7 +144,7 @@ function IfaceForm({ busy, post }: { busy: string; post: Post }) {
         Leave the address blank for a device that just carries traffic (a bridge or bond for VMs); give it a CIDR to address it.
         Team needs teamd on the host; if it is missing the error says so.
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -152,18 +157,16 @@ export function Interfaces({ ifaces, busy, post }: {
     <>
       <IfaceForm busy={busy} post={post} />
 
-      <div className="card" style={{ marginTop: 14 }}>
-        <h3>{shown.length} interfaces</h3>
+      <Panel title={`${shown.length} interfaces`}>
         {shown.length === 0 ? <Empty icon="inbox" text="none" /> : <IfaceTable rows={shown} busy={busy} post={post} />}
-      </div>
+      </Panel>
 
-      <div className="card" style={{ marginTop: 14 }}>
-        <h3>{unmanaged.length} unmanaged</h3>
+      <Panel title={`${unmanaged.length} unmanaged`}>
         <div className="muted" style={{ marginBottom: 8 }}>
           Present at the kernel with nothing managing them. They work now and will not survive a reboot.
         </div>
         {unmanaged.length === 0 ? <Empty text="none" /> : <IfaceTable rows={unmanaged} busy={busy} post={post} />}
-      </div>
+      </Panel>
     </>
   );
 }

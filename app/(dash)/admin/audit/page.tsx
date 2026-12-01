@@ -5,14 +5,18 @@
 
 import { AuditCard } from './card';
 import { useAdminAudit } from '../use';
+import { PageHeader } from '@/app/ui/shell';
 
 export default function AdminAuditPage() {
   const admin = useAdminAudit();
 
   return (
     <>
-      <h1>audit</h1>
-      <div className="sub">every admin action, newest first</div>
+      <PageHeader
+        eyebrow="admin / audit"
+        title="Audit"
+        meta="every admin action, newest first"
+      />
       <AuditCard aud={admin.aud} auditOffset={admin.auditOffset} setAuditOffset={admin.setAuditOffset} auditTotal={admin.auditTotal} />
     </>
   );

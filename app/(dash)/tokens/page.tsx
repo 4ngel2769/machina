@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/app/ui/toast';
 import { DataGate } from '@/app/ui/datagate';
 import { Empty, Skeleton, useMinVisible } from '@/app/ui/loaders';
+import { PageHeader, Panel } from '@/app/ui/shell';
 
 type Token = {
   id: string; name: string; prefix: string; scopes: string;
@@ -44,14 +45,13 @@ function isDead(token: Token, now: number): boolean {
 function MintedCard({ secret, onDone }: { secret: string; onDone: () => void }) {
   const toast = useToast();
   return (
-    <div className="card" style={{ marginBottom: 18, borderColor: 'var(--accent)' }}>
-      <div style={{ fontWeight: 600, marginBottom: 6 }}>token created — copy it now</div>
-      <code style={{ display: 'block', wordBreak: 'break-all', fontSize: 12, background: 'var(--surface-2)', padding: '8px 10px', borderRadius: 6 }}>{secret}</code>
-      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+    <Panel title="Token created — copy it now">
+      <code className="mono" style={{ display: 'block', wordBreak: 'break-all', fontSize: 12, background: 'var(--surface-2)', padding: '8px 10px', borderRadius: 6 }}>{secret}</code>
+      <div className="chipset" style={{ marginTop: 8 }}>
         <button className="primary" onClick={() => { void navigator.clipboard.writeText(secret); toast.ok('copied'); }}>copy</button>
         <button onClick={onDone}>done</button>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -73,8 +73,7 @@ function MintForm({ scopes, busy, onMint }: {
   };
 
   return (
-    <div className="card" style={{ marginBottom: 18 }}>
-      <div style={{ fontWeight: 600, marginBottom: 10 }}>new token</div>
+    <Panel title="New token">
       <div style={{ display: 'grid', gap: 12 }}>
         <div>
           <label htmlFor="tok-name">name</label>
@@ -102,7 +101,7 @@ function MintForm({ scopes, busy, onMint }: {
           </button>
         </div>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -113,19 +112,23 @@ function TokenRow({ token, onRevoke }: { token: Token; onRevoke: (id: string) =>
   let scopeList: string[] = [];
   try { scopeList = JSON.parse(token.scopes) as string[]; } catch { scopeList = []; }
   return (
-    <div className="card" style={{ padding: '12px 16px', margin: 0, opacity: dead ? 0.55 : 1 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ fontWeight: 600 }}>{token.name} <code className="muted" style={{ fontSize: 11 }}>{token.prefix}…</code></div>
-          <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{scopeList.join(', ')}</div>
-          <div className="muted" style={{ fontSize: 11, marginTop: 3 }}>
-            created {fmt(token.created_at)} · last used {fmt(token.last_used_at)} · expires {fmt(token.expires_at)}
-            {token.revoked_at ? ' · revoked' : ''}
-          </div>
-        </div>
-        {!dead && <button className="danger" onClick={() => onRevoke(token.id)}>revoke</button>}
-      </div>
-    </div>
+    <tr style={{ opacity: dead ? 0.55 : 1 }}>
+      <td className="strong">{token.name} <code className="muted num" style={{ fontSize: 11 }}>{token.prefix}…</code></td>
+      <td>
+        <span className="chipset">
+          {scopeList.map((scope) => <span className="tag" key={scope}>{scope}</span>)}
+        </span>
+      </td>
+      <td className="num">{fmt(token.created_at)}</td>
+      <td className="num">{fmt(token.last_used_at)}</td>
+      <td className="num">{fmt(token.expires_at)}</td>
+      <td>
+        <span className={`tag ${dead ? 'amber' : 'green'}`}>
+          {dead ? (token.revoked_at ? 'revoked' : 'expired') : 'active'}
+        </span>
+      </td>
+      <td>{!dead && <button className="danger" onClick={() => onRevoke(token.id)}>revoke</button>}</td>
+    </tr>
   );
 }
 
@@ -176,8 +179,11 @@ export default function TokensPage() {
 
   return (
     <>
-      <h1>api tokens</h1>
-      <div className="sub">programmatic access to the machina api · the secret is shown once, only its hash is stored</div>
+      <PageHeader
+        eyebrow="workspace / access"
+        title="API tokens"
+        meta="programmatic access to the machina api · the secret is shown once, only its hash is stored"
+      />
 
       {minted && <MintedCard secret={minted} onDone={() => setMinted(null)} />}
       <MintForm scopes={scopes} busy={busy} onMint={(n, p, d) => void mint(n, p, d)} />
@@ -197,8 +203,18 @@ export default function TokensPage() {
 function TokenList({ tokens, onRevoke }: { tokens: Token[]; onRevoke: (id: string) => void }) {
   if (tokens.length === 0) return <Empty icon="key" text="no tokens yet" />;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {tokens.map((token) => <TokenRow key={token.id} token={token} onRevoke={onRevoke} />)}
-    </div>
+    <Panel title="API tokens" sub="active credentials and their scope grants">
+      <div className="tablewrap">
+        <div className="dtable-wrap">
+          <table className="dtable">
+            <thead><tr><th>name</th><th>scopes</th><th>created</th><th>last used</th><th>expires</th><th>status</th><th /></tr></thead>
+            <tbody>
+              {tokens.map((token) => <TokenRow key={token.id} token={token} onRevoke={onRevoke} />)}
+            </tbody>
+          </table>
+        </div>
+        <div className="dtable-foot"><span><strong>{tokens.length}</strong> tokens</span></div>
+      </div>
+    </Panel>
   );
 }

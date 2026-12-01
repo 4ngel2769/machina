@@ -7,8 +7,7 @@ that keeps the database and the hypervisor honest. Admins get the whole
 machine: every libvirt domain, every vnet, every interface, plus the Docker
 daemon.
 
-Think of it as a tiny private cloud in a box — hand someone an account, give
-them a quota, and they get a VM with a billing ledger attached.
+Give someone an account and a quota, and they can provision a VM with a billing ledger.
 
 ## Features
 
@@ -55,7 +54,7 @@ The installer will:
 2. check for `sudo`, `git`, `curl`, Node.js ≥ 20 — offer to install missing
    pieces (NodeSource on Debian/Ubuntu, AppStream on Fedora/RHEL)
 3. check for libvirt/qemu/nftables/genisoimage/sqlite3 — offer to install
-   them and add you to the `libvirt`/`kvm` groups
+   missing packages and add you to the `libvirt`/`kvm` groups
 4. clone to `/opt/machina` (override with `MACHINA_HOME`), `npm ci`, build
 5. generate `/var/lib/machina/machina.env` with random `AUTH_SECRET`,
    `ADMIN_PASSWORD`, `machina.key` — printed once

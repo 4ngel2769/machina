@@ -9,6 +9,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Panel } from '@/app/ui/shell';
 import { bytes } from '@/app/ui/host/shared';
 import { useToast } from '@/app/ui/toast';
 
@@ -82,32 +83,41 @@ function useImages() {
 function ImageTable({ images, busy, onRemove }: {
   images: ImageRow[]; busy: string; onRemove: (image: ImageRow) => void;
 }) {
+  const totalMb = images.reduce((sum, image) => sum + image.sizeMb, 0);
   return (
-    <table>
-      <thead>
-        <tr><th>repository</th><th>tag</th><th>id</th><th>size</th><th>containers</th><th>created</th><th /></tr>
-      </thead>
-      <tbody>
-        {images.map((image) => (
-          <tr key={`${image.repo}:${image.tag}`}>
-            <td className="mono" style={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={image.repo}>{image.repo}</td>
-            <td className="mono">{image.tag}</td>
-            <td className="mono muted">{image.id}</td>
-            <td className="mono">{bytes(image.sizeMb * 1048576)}</td>
-            <td className="mono muted">{image.containers}</td>
-            <td className="muted" style={{ fontSize: 12 }}>{image.created}</td>
-            <td style={{ textAlign: 'right' }}>
-              <button
-                className="danger"
-                disabled={!!busy || image.containers > 0}
-                title={image.containers > 0 ? 'image is in use' : 'remove image'}
-                onClick={() => onRemove(image)}
-              >remove</button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="tablewrap">
+      <div className="dtable-wrap">
+        <table className="dtable">
+          <thead>
+            <tr><th>repository</th><th>tag</th><th>id</th><th>size</th><th>containers</th><th>created</th><th /></tr>
+          </thead>
+          <tbody>
+            {images.map((image) => (
+              <tr key={`${image.repo}:${image.tag}`}>
+                <td className="num" style={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis' }} title={image.repo}>{image.repo}</td>
+                <td className="num">{image.tag}</td>
+                <td className="num muted">{image.id}</td>
+                <td className="num">{bytes(image.sizeMb * 1048576)}</td>
+                <td className="num muted">{image.containers}</td>
+                <td className="muted">{image.created}</td>
+                <td style={{ textAlign: 'right' }}>
+                  <button
+                    className="danger"
+                    disabled={!!busy || image.containers > 0}
+                    title={image.containers > 0 ? 'image is in use' : 'remove image'}
+                    onClick={() => onRemove(image)}
+                  >remove</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="dtable-foot">
+        <span><strong>{images.length}</strong> images on host</span>
+        <span><strong>{bytes(totalMb * 1048576)}</strong> total size</span>
+      </div>
+    </div>
   );
 }
 
@@ -115,17 +125,13 @@ export function ImagesSection() {
   const { images, err, busy, pullRef, setPullRef, pull, remove } = useImages();
 
   return (
-    <div className="card" style={{ marginTop: 16 }}>
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-        <h3 style={{ margin: 0 }}>images</h3>
-        <span className="muted mono" style={{ fontSize: 11 }}>{images?.length ?? '…'} on host</span>
-      </div>
+    <Panel title="images" value={images?.length ?? '…'} sub="on host">
       <PullForm pullRef={pullRef} setPullRef={setPullRef} busy={busy} onPull={() => void pull()} />
       {err && <div className="notice err" style={{ marginBottom: 8 }}>{err}</div>}
       {!images && !err && <div className="muted">reading images…</div>}
       {images && images.length === 0 && <div className="muted">no images</div>}
       {images && images.length > 0 && <ImageTable images={images} busy={busy} onRemove={(image) => void remove(image)} />}
-    </div>
+    </Panel>
   );
 }
 
@@ -134,7 +140,7 @@ function PullForm({ pullRef, setPullRef, busy, onPull }: {
 }) {
   return (
     <div>
-      <div className="row" style={{ marginBottom: 10 }}>
+      <div className="toolbar">
         <input
           value={pullRef}
           onChange={(event) => setPullRef(event.target.value)}

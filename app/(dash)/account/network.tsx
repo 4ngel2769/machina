@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DataGate } from '@/app/ui/datagate';
 import { Skeleton } from '@/app/ui/loaders';
+import { Panel } from '@/app/ui/shell';
 import { useToast } from '@/app/ui/toast';
 
 type Pick = { v4: string | null; v6: string | null; locked: boolean; count: number };
@@ -28,10 +29,15 @@ async function fetchNet(): Promise<Net> {
 function NetFacts({ net }: { net: Net['net'] }) {
   if (!net) return <div className="muted" style={{ fontSize: 12 }}>no network yet — one is assigned on your first VM</div>;
   return (
-    <div className="muted mono" style={{ fontSize: 11, lineHeight: 1.8 }}>
-      bridge {net.name} · {net.subnet} · gw {net.gateway} · dhcp {net.ipRange}
-      {net.v6Subnet ? <><br />v6 {net.v6Subnet} · gw {net.v6Gateway}</> : null}
-    </div>
+    <dl className="kv">
+      <dt>bridge</dt><dd className="mono">{net.name}</dd>
+      <dt>subnet</dt><dd className="mono">{net.subnet}</dd>
+      <dt>gateway</dt><dd className="mono">{net.gateway}</dd>
+      <dt>dhcp range</dt><dd className="mono">{net.ipRange}</dd>
+      {net.v6Subnet
+        ? <><dt>ipv6</dt><dd className="mono">{net.v6Subnet} · gw {net.v6Gateway}</dd></>
+        : null}
+    </dl>
   );
 }
 
@@ -105,8 +111,7 @@ export function NetworkCard() {
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <div className="card">
-      <h3>private network</h3>
+    <Panel title="Private network">
       <DataGate
         data={net} loading={net === null && !error} error={error} onRetry={() => void load()}
         skeleton={<><Skeleton h={12} w="50%" /><Skeleton h={12} w="70%" style={{ marginTop: 8 }} /></>}
@@ -118,6 +123,6 @@ export function NetworkCard() {
           </>
         )}
       </DataGate>
-    </div>
+    </Panel>
   );
 }

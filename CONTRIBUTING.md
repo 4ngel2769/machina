@@ -3,8 +3,11 @@
 This file is the single source of truth for how code is written in this repo.
 It applies equally to human contributors and AI coding agents.
 
-If you're an agent: read this whole file before writing any code, and run
-the **Definition of Done** checklist before you consider a task complete.
+### Prose
+
+Write concrete, project-specific prose. Prefer named actors and direct verbs. Remove filler, inflated claims, vague attribution, repeated summaries, and canned transitions. State relationships directly; reserve contrast for distinctions that carry meaning. Treat alleged AI-writing signs as contextual clues, not a word blacklist. Preserve facts, caveats, and useful detail. See `~/.config/opencode/writing-style.md` for the global OpenCode rule.
+
+Agents must read this file before editing and complete the **Definition of Done** checklist before reporting the task complete.
 
 ---
 
@@ -21,8 +24,7 @@ bun run lint          # eslint .
 bun run test          # vitest / jest
 ```
 
-Every command must pass clean before and after your change. If you can't run
-them, say so explicitly rather than assuming they pass.
+Run each command before and after your change. Report any command you could not run; do not claim it passed.
 
 **Do not** upgrade dependencies, reformat unrelated files, or refactor code
 outside the scope of your task. Keep diffs minimal and reviewable.
@@ -32,8 +34,7 @@ outside the scope of your task. Keep diffs minimal and reviewable.
 ## 2. Coding principles
 
 ### 2.1 Readability beats cleverness
-Prefer the simplest form a reader can follow top-to-bottom. If a shorter
-version is harder to read, it's worse code — not better.
+Prefer the simplest form a reader can follow top-to-bottom. Keep a clearer version when shortening it would make it harder to read.
 
 ### 2.2 Names carry meaning
 - `camelCase` — functions, variables, parameters

@@ -1,6 +1,7 @@
 /** Stats tab: docker stats --no-stream, polled every 4s while visible. */
 'use client';
 
+import { Kpi, KpiGrid } from '@/app/ui/shell';
 import { bytes } from '@/app/ui/host/shared';
 import type { ContainerStats } from './types';
 
@@ -36,14 +37,16 @@ export function StatsPanel({ stats, err }: { stats: ContainerStats | null; err: 
   if (!stats) return <div className="muted">{err || 'sampling…'}</div>;
   return (
     <div>
-      <dl className="kv">
-        <dt>cpu</dt><dd className="mono">{num(stats.cpuPct, '%')}</dd>
-        <dt>memory</dt>
-        <dd className="mono">{mb(stats.memMb)}{stats.memLimitMb ? ` / ${stats.memLimitMb} MB` : ''}{stats.memPct != null ? ` (${stats.memPct.toFixed(0)}%)` : ''}</dd>
-        <dt>network rx / tx</dt><dd className="mono">{mb(stats.netRxMb)} / {mb(stats.netTxMb)}</dd>
-        <dt>block read / write</dt><dd className="mono">{mb(stats.blockReadMb)} / {mb(stats.blockWriteMb)}</dd>
-        <dt>pids</dt><dd className="mono">{num(stats.pids)}</dd>
-      </dl>
+      <KpiGrid>
+        <Kpi label="cpu" value={num(stats.cpuPct, '%')} />
+        <Kpi label="memory" value={mb(stats.memMb)} note={stats.memLimitMb ? `of ${stats.memLimitMb} MB` : undefined} />
+        <Kpi label="memory used" value={stats.memPct == null ? '—' : `${stats.memPct.toFixed(0)}%`} note="of limit" />
+        <Kpi label="network rx" value={mb(stats.netRxMb)} />
+        <Kpi label="network tx" value={mb(stats.netTxMb)} />
+        <Kpi label="block read" value={mb(stats.blockReadMb)} />
+        <Kpi label="block write" value={mb(stats.blockWriteMb)} />
+        <Kpi label="pids" value={num(stats.pids)} />
+      </KpiGrid>
       <MemBar stats={stats} />
       {err && <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>last sample failed: {err}</div>}
     </div>

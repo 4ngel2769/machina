@@ -1,7 +1,9 @@
 /**
- * Dashboard home: greeting, instance summary and recent activity.
- * One /api/home/summary poll carries everything — instances with joined plan
+ * Overview. One /api/home/summary poll carries instances with joined plan
  * specs, sparklines, balance, accrued charges and pending requests.
+ *
+ * The page is a presentation layer over that payload: every number shown here
+ * comes from the feed, and the only derived values are counts and sums of it.
  */
 'use client';
 
@@ -11,7 +13,7 @@ import { StatusCue } from '@/app/ui/status';
 import { DataGate } from '@/app/ui/datagate';
 import { Skeleton, useMinVisible } from '@/app/ui/loaders';
 import { ArrowRightIcon } from '@/app/ui/icons';
-import { AreaChart, Area, ResponsiveContainer } from 'recharts';
+import { BarChart, Breakdown, Kpi, KpiGrid, PageHeader, Panel, Sparkline } from '@/app/ui/shell';
 import { ignore } from '@/lib/core/ignore';
 
 type Sample = { ts: number; running: number; weight: number };
@@ -28,73 +30,122 @@ type Summary = {
   accruedHours: number;
 };
 
-function StatCard({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
-  return (
-    <div className="card statcard">
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-      {sub ? <div className="muted" style={{ fontSize: 10, marginTop: 2 }}>{sub}</div> : null}
-    </div>
-  );
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+function activityBars(insts: Inst[]) {
+  const longest = insts.reduce((max, inst) => Math.max(max, inst.spark.length), 0);
+  const from = Math.max(0, longest - 12);
+  const bars: { label: string; value: number; hot?: boolean }[] = [];
+  for (let index = from; index < longest; index++) {
+    let load = 0;
+    for (const inst of insts) {
+      const sample = inst.spark[index];
+      if (sample?.running) load += sample.weight * 100;
+    }
+    bars.push({
+      label: index === longest - 1 ? 'now' : String(index - from + 1),
+      value: Math.round(load),
+      hot: index === longest - 1,
+    });
+  }
+  return bars;
 }
 
-function Sparkline({ id, spark }: { id: string; spark: Sample[] }) {
-  const chartData = spark.map((sample) => ({ v: sample.running ? sample.weight * 100 : 0 }));
-  return (
-    <div style={{ width: 90, height: 28 }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={{ top: 2, right: 0, left: 0, bottom: 2 }}>
-          <defs>
-            <linearGradient id={`g-${id}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.45} />
-              <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <Area type="monotone" dataKey="v" stroke="var(--accent)" strokeWidth={1.5} fill={`url(#g-${id})`} isAnimationActive={false} />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
-  );
+function statusBreakdown(insts: Inst[]) {
+  const count = (match: (status: string) => boolean) => insts.filter((inst) => match(inst.status)).length;
+  return [
+    { label: 'running', value: count((s) => s === 'running'), color: 'accent' as const },
+    { label: 'stopped', value: count((s) => s === 'stopped'), color: 'amber' as const },
+    { label: 'provisioning', value: count((s) => s === 'provisioning' || s === 'queued' || s === 'starting'), color: 'blue' as const },
+    { label: 'failed', value: count((s) => s === 'error' || s === 'failed'), color: 'red' as const },
+  ].filter((row) => row.value > 0);
 }
 
-function VmRow({ instance }: { instance: Inst }) {
+function InstanceTable({ insts }: { insts: Inst[] }) {
   return (
-    <Link href={`/instances/${instance.id}`} className="vmrow" style={{ textDecoration: 'none', color: 'inherit' }}>
-      <StatusCue status={instance.status} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 500 }}>{instance.name}</div>
-        <div className="muted mono" style={{ fontSize: 11 }}>{instance.ip} · {instance.planName} · {instance.vcpu}v {instance.ramMb}MB</div>
+    <div className="tablewrap">
+      <div className="dtable-wrap">
+        <table className="dtable">
+          <thead>
+            <tr>
+              <th>instance</th>
+              <th>status</th>
+              <th>plan</th>
+              <th>specs</th>
+              <th>address</th>
+              <th>rate</th>
+              <th>activity</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {insts.map((instance) => (
+              <tr key={instance.id}>
+                <td className="strong">{instance.name}</td>
+                <td><span className="chipset"><StatusCue status={instance.status} /><span className="tag">{instance.status}</span></span></td>
+                <td><span className="tag violet">{instance.planName}</span></td>
+                <td className="num">{instance.vcpu}v / {instance.ramMb}MB</td>
+                <td className="num">{instance.ip}</td>
+                <td className="num">${(instance.rateHourlyCents / 100).toFixed(2)}/h</td>
+                <td><Sparkline values={instance.spark.map((s) => (s.running ? s.weight * 100 : 0))} label={`${instance.name} load`} /></td>
+                <td><Link href={`/instances/${instance.id}`} className="link-arrow" style={{ fontSize: 11, color: 'var(--accent)' }}>open <ArrowRightIcon size={11} /></Link></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <Sparkline id={instance.id} spark={instance.spark} />
-      <span className="muted mono" style={{ fontSize: 11, minWidth: 70, textAlign: 'right' }}>{instance.status}</span>
-    </Link>
+      <div className="dtable-foot">
+        <span>{insts.length} instances in view</span>
+        <span>total hourly <strong>{money(insts.reduce((sum, inst) => sum + inst.rateHourlyCents, 0))}</strong></span>
+      </div>
+    </div>
   );
 }
 
-function BalanceStat({ summary }: { summary: Summary | null }) {
-  const accrued = summary?.accruedCents ?? 0;
-  const text = summary?.balanceCents != null ? `$${(summary.balanceCents / 100).toFixed(2)}` : '—';
+/** The four headline numbers; each is a sum or count of the summary feed. */
+function OverviewKpis({ summary, insts, accrued }: {
+  summary: Summary | null; insts: Inst[]; accrued: number;
+}) {
+  const running = insts.filter((instance) => instance.status === 'running').length;
+  const stopped = insts.filter((instance) => instance.status === 'stopped').length;
   return (
-    <StatCard
-      label="balance"
-      value={text}
-      sub={accrued > 0 ? `+$${(accrued / 100).toFixed(2)} accrued (${summary!.accruedHours}h pending)` : undefined}
-    />
+    <KpiGrid>
+      <Kpi
+        label="balance"
+        value={summary?.balanceCents != null ? money(summary.balanceCents) : '—'}
+        note={accrued > 0 ? <span>{money(accrued)} accrued · {summary!.accruedHours}h pending</span> : <span>no pending charges</span>}
+      />
+      <Kpi label="running" value={<>{running}<span className="muted" style={{ fontSize: 13 }}> / {insts.length}</span></>} note="active VMs" />
+      <Kpi label="stopped" value={stopped} note="available to start" />
+      <Kpi label="pending requests" value={summary?.pendingRequests ?? 0} note="awaiting approval" />
+    </KpiGrid>
   );
 }
 
-function VmList({ summary, pending }: { summary: Summary | null; pending: boolean }) {
-  const insts = summary?.instances ?? [];
+/** Aggregate load bars beside the fleet status breakdown. */
+function ComputePanel({ insts }: { insts: Inst[] }) {
+  const bars = activityBars(insts);
+  const rows = statusBreakdown(insts);
   return (
-    <DataGate
-      data={summary} loading={pending && insts.length === 0}
-      isEmpty={() => insts.length === 0}
-      emptyIcon="server" emptyText="no VMs yet — request one from the instances page"
-      emptyAction={<Link href="/instances" className="link-arrow" style={{ fontSize: 12, color: 'var(--accent)' }}>go to instances <ArrowRightIcon size={12} /></Link>}
-      skeleton={<div style={{ padding: '18px 0' }}><Skeleton h={10} w="60%" /><Skeleton h={10} w="40%" style={{ marginTop: 10 }} /></div>}
+    <Panel
+      title="Compute activity"
+      value={`${Math.round(bars.reduce((sum, bar) => sum + bar.value, 0))}%`}
+      sub="aggregate load across all instances · recent samples"
+      split
     >
-      {() => <>{insts.map((instance) => <VmRow key={instance.id} instance={instance} />)}</>}
-    </DataGate>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, alignItems: 'end' }}>
+        <div>
+          <div className="chartlabel">load by sample</div>
+          {insts.length > 0 ? <BarChart bars={bars} /> : <div className="muted" style={{ fontSize: 12 }}>no samples yet</div>}
+        </div>
+        <div>
+          <div className="chartlabel">fleet status</div>
+          {rows.length > 0
+            ? <Breakdown rows={rows} />
+            : <div className="muted" style={{ fontSize: 12 }}>no instances yet</div>}
+        </div>
+      </div>
+    </Panel>
   );
 }
 
@@ -111,31 +162,35 @@ export default function HomePage() {
     setLoading(false);
   }, []);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { const t = setInterval(() => void load(), 10000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { const timer = setInterval(() => void load(), 10000); return () => clearInterval(timer); }, [load]);
 
   const insts = summary?.instances ?? [];
-  const running = insts.filter((instance) => instance.status === 'running').length;
-  const stopped = insts.filter((instance) => instance.status === 'stopped').length;
+  const accrued = summary?.accruedCents ?? 0;
 
   return (
     <>
-      <h1>status</h1>
-      <div className="sub">your homelab at a glance</div>
+      <PageHeader
+        eyebrow="workspace / overview"
+        title="Overview"
+        live
+        meta="blade · production · refreshed every 10s"
+        actions={<Link href="/instances" className="link-arrow" style={{ fontSize: 12, color: 'var(--accent)' }}>all instances <ArrowRightIcon size={12} /></Link>}
+      />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 20 }}>
-        <BalanceStat summary={summary} />
-        <StatCard label="running" value={<>{running}<span className="muted" style={{ fontSize: 12 }}> / {insts.length}</span></>} />
-        <StatCard label="stopped" value={stopped} />
-        <StatCard label="pending requests" value={summary?.pendingRequests ?? 0} />
-      </div>
+      <OverviewKpis summary={summary} insts={insts} accrued={accrued} />
+      <ComputePanel insts={insts} />
 
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <h3 style={{ margin: 0 }}>your VMs</h3>
-          <Link href="/instances" className="link-arrow" style={{ fontSize: 12, color: 'var(--accent)' }}>open grid <ArrowRightIcon size={12} /></Link>
-        </div>
-        <VmList summary={summary} pending={pending} />
-      </div>
+      <Panel title="Your VMs" sub="live state from the hypervisor">
+        <DataGate
+          data={summary} loading={pending && insts.length === 0}
+          isEmpty={() => insts.length === 0}
+          emptyIcon="server" emptyText="no VMs yet — request one from the instances page"
+          emptyAction={<Link href="/instances" className="link-arrow" style={{ fontSize: 12, color: 'var(--accent)' }}>go to instances <ArrowRightIcon size={12} /></Link>}
+          skeleton={<div style={{ padding: '18px 0' }}><Skeleton h={10} w="60%" /><Skeleton h={10} w="40%" style={{ marginTop: 10 }} /></div>}
+        >
+          {() => <InstanceTable insts={insts} />}
+        </DataGate>
+      </Panel>
     </>
   );
 }

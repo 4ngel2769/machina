@@ -12,6 +12,7 @@
 import { useMemo, useState } from 'react';
 import { DataGate } from '@/app/ui/datagate';
 import { Empty, Skeleton } from '@/app/ui/loaders';
+import { Kpi, KpiGrid, PageHeader } from '@/app/ui/shell';
 import { usePoll } from '@/app/ui/host/shared';
 import { useContainerActions } from './containers/actions';
 import { CreateForm } from './containers/form';
@@ -45,23 +46,47 @@ function Toolbar({ filter, setFilter, q, setQ, createOpen, toggleCreate, broken,
 }) {
   const label = (value: Filter) => (value === 'unhealthy' && broken ? ` (${broken})` : '');
   return (
-    <div className="tabs">
-      {FILTERS.map((filterKey) => (
-        <button key={filterKey} className={filter === filterKey ? 'active' : ''} onClick={() => setFilter(filterKey)}>
-          {filterKey}{label(filterKey)}
-        </button>
-      ))}
-      <div className="spacer" />
-      <input
-        value={q}
-        onChange={(event) => setQ(event.target.value)}
-        placeholder="filter by name, image, project…"
-        style={{ maxWidth: 260 }}
-        aria-label="filter containers"
-      />
-      <button onClick={toggleCreate}>{createOpen ? 'cancel' : 'create container'}</button>
-      {admin && <button onClick={() => setShowImages(!showImages)}>{showImages ? 'hide images' : 'images'}</button>}
-    </div>
+    <>
+      <div className="tabstrip" role="tablist">
+        {FILTERS.map((filterKey) => (
+          <button
+            key={filterKey}
+            role="tab"
+            aria-selected={filter === filterKey}
+            className={filter === filterKey ? 'active' : ''}
+            onClick={() => setFilter(filterKey)}
+          >
+            {filterKey}{label(filterKey)}
+          </button>
+        ))}
+      </div>
+      <div className="toolbar">
+        <input
+          type="search"
+          value={q}
+          onChange={(event) => setQ(event.target.value)}
+          placeholder="filter by name, image, project…"
+          aria-label="filter containers"
+        />
+        <span className="spacer" />
+        <button onClick={toggleCreate}>{createOpen ? 'cancel' : 'create container'}</button>
+        {admin && <button onClick={() => setShowImages(!showImages)}>{showImages ? 'hide images' : 'images'}</button>}
+      </div>
+    </>
+  );
+}
+
+/** The "what is broken" strip above the list; hidden when docker is unreachable. */
+function AttentionStrip({ payload, all, running, broken }: {
+  payload: Payload | null; all: number; running: number; broken: number;
+}) {
+  if (!payload || payload.available === false) return null;
+  return (
+    <KpiGrid>
+      <Kpi label="containers" value={all} note="on this host" />
+      <Kpi label="running" value={running} />
+      <Kpi label="needs attention" value={broken} note="unhealthy, restarting or dead" />
+    </KpiGrid>
   );
 }
 
@@ -121,8 +146,13 @@ export function ContainersPanel({ apiBase = '/api/containers', tenant = false, a
 
   return (
     <>
-      <h1>containers</h1>
-      <div className="sub">{subline(list.payload ?? null, all.length, running, broken)}</div>
+      <PageHeader
+        eyebrow="docker / host"
+        title="containers"
+        meta={subline(list.payload ?? null, all.length, running, broken)}
+      />
+
+      <AttentionStrip payload={list.payload ?? null} all={all.length} running={running} broken={broken} />
 
       <Toolbar
         filter={filter} setFilter={setFilter} q={q} setQ={setQ}

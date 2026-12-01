@@ -8,8 +8,10 @@ import { useMemo, useState } from 'react';
 import { CreateForm, RequestForm } from './forms';
 import { InstancesGrid } from './grid';
 import { Toolbar, type StatusFilter } from './toolbar';
-import { useInstancesPage } from './use';
-import type { Inst } from './types';
+import { InstanceTable } from './table';
+import { PageHeader } from '@/app/ui/shell';
+import { useInstancesPage, type PendingRequest } from './use';
+import type { Inst, Plan } from './types';
 
 function statusOk(instance: Inst, status: StatusFilter): boolean {
   if (status === 'all') return true;
@@ -39,6 +41,35 @@ function filterInsts(
     statusOk(instance, status) && groupOk(instance, groupFilter, groups) && searchOk(instance, needle));
 }
 
+function ViewSwitch({ view, setView }: { view: 'table' | 'grid'; setView: (v: 'table' | 'grid') => void }) {
+  return (
+    <div className="viewswitch" role="group" aria-label="view">
+      <button className={view === 'table' ? 'on' : ''} onClick={() => setView('table')}>table</button>
+      <button className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}>grid</button>
+    </div>
+  );
+}
+
+function RequestsPanel({ requests, plans, onCancel }: {
+  requests: PendingRequest[];
+  plans: Plan[];
+  onCancel: (id: string) => void;
+}) {
+  if (requests.length === 0) return null;
+  return (
+    <div className="card" style={{ marginBottom: 14, padding: '10px 14px' }}>
+      <div className="chartlabel" style={{ marginBottom: 6 }}>pending requests</div>
+      {requests.map((request) => (
+        <div key={request.id} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13, padding: '4px 0' }}>
+          <span style={{ flex: 1 }}>{request.name} · {plans.find((p) => p.id === request.plan_id)?.name ?? request.plan_id}</span>
+          <span className="badge pending">pending</span>
+          <button onClick={() => onCancel(request.id)} style={{ fontSize: 12 }}>cancel</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function InstancesPage() {
   const page = useInstancesPage();
   const isAdmin = page.role === 'admin';
@@ -47,6 +78,7 @@ export default function InstancesPage() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [groupFilter, setGroupFilter] = useState('');
+  const [view, setView] = useState<'table' | 'grid'>('table');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const visible = useMemo(
@@ -85,8 +117,12 @@ export default function InstancesPage() {
 
   return (
     <>
-      <h1>instances</h1>
-      <div className="sub">{isAdmin ? 'provision and manage VMs' : 'your VMs · request new ones from the admin'}</div>
+      <PageHeader
+        eyebrow="compute / inventory"
+        title="Instances"
+        meta={isAdmin ? 'provision and manage VMs' : 'your VMs · request new ones from the admin'}
+        actions={<ViewSwitch view={view} setView={setView} />}
+      />
 
       {isAdmin && <CreateForm page={page} />}
 
@@ -97,17 +133,12 @@ export default function InstancesPage() {
         </div>
       )}
 
-      {!isAdmin && page.requests.length > 0 && (
-        <div className="card" style={{ marginBottom: 14, padding: '10px 14px' }}>
-          <div className="chartlabel" style={{ marginBottom: 6 }}>pending requests</div>
-          {page.requests.map((request) => (
-            <div key={request.id} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13, padding: '4px 0' }}>
-              <span style={{ flex: 1 }}>{request.name} · {page.plans.find((p) => p.id === request.plan_id)?.name ?? request.plan_id}</span>
-              <span className="badge pending">pending</span>
-              <button onClick={() => void page.cancelRequest(request.id)} style={{ fontSize: 12 }}>cancel</button>
-            </div>
-          ))}
-        </div>
+      {!isAdmin && (
+        <RequestsPanel
+          requests={page.requests}
+          plans={page.plans}
+          onCancel={(id) => void page.cancelRequest(id)}
+        />
       )}
 
       <Toolbar
@@ -122,7 +153,9 @@ export default function InstancesPage() {
         onBulk={(action) => void bulk(action)}
       />
 
-      <InstancesGrid page={page} isAdmin={isAdmin} onRequest={() => setReqOpen(true)} insts={visible} selected={selected} onToggle={toggle} />
+      {view === 'table'
+        ? <InstanceTable page={page} isAdmin={isAdmin} insts={visible} selected={selected} onToggle={toggle} />
+        : <InstancesGrid page={page} isAdmin={isAdmin} onRequest={() => setReqOpen(true)} insts={visible} selected={selected} onToggle={toggle} />}
     </>
   );
 }

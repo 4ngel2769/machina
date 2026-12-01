@@ -2,12 +2,12 @@
  * Terms of service page.
  */
 import Link from 'next/link';
+import { PageHeader } from '@/app/ui/shell';
 
 export default function TermsPage() {
   return (
     <>
-      <h1>terms of use</h1>
-      <div className="sub">last updated 17 October 2026</div>
+      <PageHeader eyebrow="legal" title="Terms of use" meta="last updated 17 October 2026" />
 
       <div className="card prose">
         <p>This is an internal, invitation-only virtual-machine platform operated on private infrastructure. By using an account you agree to the terms below.</p>

@@ -5,14 +5,18 @@
 
 import { AssignBoxCard, CustomBoxCard, OsAssignCard, QuotasCard, UsersCard } from './cards';
 import { useAdminUsers } from '../use';
+import { PageHeader } from '@/app/ui/shell';
 
 export default function AdminUsersPage() {
   const admin = useAdminUsers();
 
   return (
     <>
-      <h1>users</h1>
-      <div className="sub">accounts, credits, allocations, OS and box assignment</div>
+      <PageHeader
+        eyebrow="admin / accounts"
+        title="Users"
+        meta="accounts, credits, allocations, OS and box assignment"
+      />
 
       <UsersCard users={admin.users} quotas={admin.quotas} onChanged={() => void admin.load()} />
       <QuotasCard quotas={admin.quotas} onSaved={() => void admin.load()} />

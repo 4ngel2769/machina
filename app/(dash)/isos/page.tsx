@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/app/ui/toast';
 import { DataGate } from '@/app/ui/datagate';
 import { Empty, Skeleton, useMinVisible } from '@/app/ui/loaders';
+import { PageHeader } from '@/app/ui/shell';
 
 type Iso = { name: string; sizeMb: number; mtime: number; sha256: string | null; ownerId: string | null };
 type IsoList = {
@@ -77,9 +78,9 @@ function IsoTile({ iso, onDelete }: { iso: Iso; onDelete: (iso: Iso) => void }) 
       <div style={{ fontWeight: 600, wordBreak: 'break-all' }}>{iso.name}</div>
       <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
         {fmtSize(iso.sizeMb)} · {fmtDate(iso.mtime)}
-        {iso.ownerId === null ? ' · shared shelf' : ''}
+        {iso.ownerId === null ? <> · <span className="tag blue">shared shelf</span></> : ''}
       </div>
-      <div style={{ marginTop: 10, textAlign: 'right', display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+      <div className="chipset" style={{ marginTop: 10, justifyContent: 'flex-end' }}>
         <AttachMenu iso={iso} />
         {mine && <button onClick={() => onDelete(iso)}>delete</button>}
       </div>
@@ -153,24 +154,28 @@ export default function MyIsosPage() {
 
   return (
     <>
-      <h1>isos</h1>
-      <div className="sub">{subline(list)}</div>
-
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 18, flexWrap: 'wrap' }}>
-        <input
-          ref={fileRef} type="file" accept=".iso" disabled={busy} aria-label="iso file"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void upload(file);
-            event.target.value = '';
-          }}
-        />
-        <button onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? 'uploading…' : 'upload iso'}</button>
-        <label className="muted" style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input type="checkbox" checked={mineOnly} onChange={(event) => setMineOnly(event.target.checked)} />
-          mine only
-        </label>
-      </div>
+      <PageHeader
+        eyebrow="workspace / media"
+        title="ISOs"
+        meta={subline(list)}
+        actions={
+          <div className="toolbar" style={{ marginBottom: 0 }}>
+            <input
+              ref={fileRef} type="file" accept=".iso" disabled={busy} aria-label="iso file"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void upload(file);
+                event.target.value = '';
+              }}
+            />
+            <button onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? 'uploading…' : 'upload iso'}</button>
+            <label className="muted" style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
+              <input type="checkbox" checked={mineOnly} onChange={(event) => setMineOnly(event.target.checked)} />
+              mine only
+            </label>
+          </div>
+        }
+      />
 
       <DataGate
         data={list} loading={!ready || list === null}
