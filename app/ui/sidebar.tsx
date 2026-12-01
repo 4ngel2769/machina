@@ -167,21 +167,23 @@ function DockFoot({ open, name, role, menuOpen, setMenuOpen }: {
           <span>v2.0</span>
         </div>
       )}
-      <div className="dock-user">
-        <button
-          className={`profilebtn dock-profile${open ? '' : ' dock-avatar'}`}
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-haspopup="true"
-          aria-expanded={menuOpen}
-          aria-label="account menu"
-        >
-          <Blobatar name={name} size={open ? 22 : 34} animate="hover" />
-          {open && <span>{name}</span>}
-          {open && <ChevronDownIcon size={12} />}
-        </button>
+      <div className="dock-account-row">
+        <div className="dock-user">
+          <button
+            className={`profilebtn dock-profile${open ? '' : ' dock-avatar'}`}
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-haspopup="true"
+            aria-expanded={menuOpen}
+            aria-label="account menu"
+          >
+            <Blobatar name={name} size={open ? 22 : 34} animate="hover" />
+            {open && <span>{name}</span>}
+            {open && <ChevronDownIcon size={12} />}
+          </button>
+        </div>
+        {open && <div className="dock-bell"><Bell /></div>}
       </div>
       {menuOpen && <UserMenu name={name} role={role} onClose={() => setMenuOpen(false)} />}
-      {open && <div className="dock-bell"><Bell /></div>}
     </div>
   );
 }
