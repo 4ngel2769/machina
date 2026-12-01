@@ -6,7 +6,7 @@
   --line: #242428;
   --text: #e8e8ea;
   --text-2: #a2a2ab;
-  --text-3: #6e6e77;
+  --text-3: #85858e;
   --accent: #2dd4bf;
   --accent-dim: #134e4a;
   --ascii-skeleton: #55555c;
@@ -951,17 +951,22 @@ td, th { padding-top: 10px; padding-bottom: 10px; }
 .panel-value { font-family: 'JetBrains Mono Variable', 'JetBrains Mono', monospace; font-size: 20px; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .panel-sub { font-size: 11px; color: var(--text-3); margin-top: 4px; }
 .panel-body { padding: 6px 16px 16px; }
-.panel-split { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; }
-@media (max-width: 1100px) { .panel-split { grid-template-columns: 1fr; } }
+.panel-split { display: block; }
+.compute-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: end; }
+@media (max-width: 720px) { .compute-grid { grid-template-columns: 1fr; gap: 18px; } }
 
 /* ------------------------------------------------------------- KPI cards */
-.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(186px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.kpi { min-width: 0; }
 .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: var(--text-3); }
 .kpi-value {
   font-family: 'JetBrains Mono Variable', 'JetBrains Mono', monospace; font-size: 25px; line-height: 1.1;
   margin-top: 9px; font-variant-numeric: tabular-nums; color: var(--text);
+  overflow-wrap: anywhere;
 }
+@media (max-width: 1000px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .kpi-grid { grid-template-columns: 1fr; } }
 .kpi-foot { display: flex; align-items: center; gap: 6px; margin-top: 9px; font-size: 11px; color: var(--text-3); }
 .delta { font-family: 'JetBrains Mono Variable', 'JetBrains Mono', monospace; font-size: 11px; }
 .delta.up { color: var(--ok); }
@@ -1052,4 +1057,3 @@ td, th { padding-top: 10px; padding-bottom: 10px; }
 .viewswitch button { border: 0; border-radius: 0; padding: 6px 10px; font-size: 12px; color: var(--text-3); background: transparent; }
 .viewswitch button + button { border-left: 1px solid var(--line); }
 .viewswitch button.on { color: var(--accent); background: var(--accent-dim); }
-

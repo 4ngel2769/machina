@@ -133,7 +133,7 @@ function ComputePanel({ insts }: { insts: Inst[] }) {
       sub="aggregate load across all instances · recent samples"
       split
     >
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, alignItems: 'end' }}>
+      <div className="compute-grid">
         <div>
           <div className="chartlabel">load by sample</div>
           {insts.length > 0 ? <BarChart bars={bars} /> : <div className="muted" style={{ fontSize: 12 }}>no samples yet</div>}
