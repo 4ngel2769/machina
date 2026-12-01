@@ -1,4 +1,4 @@
-/** Admin console for the whole hypervisor, not just machina's own guests. */
+/** Admin console for every domain on the hypervisor, including external guests. */
 
 'use client';
 

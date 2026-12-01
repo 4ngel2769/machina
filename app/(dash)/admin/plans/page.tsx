@@ -5,14 +5,18 @@
 
 import { PlansCard } from './card';
 import { useAdminPlans } from '../use';
+import { PageHeader } from '@/app/ui/shell';
 
 export default function AdminPlansPage() {
   const admin = useAdminPlans();
 
   return (
     <>
-      <h1>plans</h1>
-      <div className="sub">rates, caps and monthly bandwidth quotas</div>
+      <PageHeader
+        eyebrow="admin / catalog"
+        title="Plans"
+        meta="rates, caps and monthly bandwidth quotas"
+      />
       <PlansCard plans={admin.plans} planUsage={admin.planUsage} post={admin.post} />
     </>
   );

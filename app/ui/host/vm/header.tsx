@@ -3,9 +3,10 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowLeftIcon } from '@/app/ui/icons';
+import { Kpi, KpiGrid, PageHeader } from '@/app/ui/shell';
 import { bytes } from '../shared';
 import type { Detail, Live, Op } from './types';
-import { ArrowLeftIcon } from '@/app/ui/icons';
 
 /** resume when paused, pause otherwise. */
 function pauseAction(state: string): 'resume' | 'pause' {
@@ -23,11 +24,13 @@ function VmMeta({ vm, running }: { vm: Detail; running: boolean }) {
   const vnc = vm.vnc ? ` · vnc :${vm.vnc}` : '';
   const spice = vm.spice ? ` · spice :${vm.spice.port}` : '';
   return (
-    <div className="sub" style={{ margin: '6px 0 0' }}>
-      <span className={`badge ${running ? 'running' : 'stopped'}`}>{vm.state}</span>
+    <span>
+      <span className="chipset">
+        <span className={`tag ${running ? 'green' : 'amber'}`}>{vm.state}</span>
+      </span>
       {' · '}{vm.osType || 'hvm'} {vm.arch} · {vm.machineType || 'pc'} · {vm.firmware.toUpperCase()}
       {' · '}{origin}{vnc}{spice}
-    </div>
+    </span>
   );
 }
 
@@ -62,22 +65,12 @@ export function VmHeader({ vm, running, busy, op }: {
   vm: Detail; running: boolean; busy: string; op: Op;
 }) {
   return (
-    <div className="row" style={{ justifyContent: 'space-between' }}>
-      <div>
-        <h1 style={{ margin: 0 }}>{vm.name}</h1>
-        <VmMeta vm={vm} running={running} />
-      </div>
-      <PowerBar vm={vm} running={running} busy={busy} op={op} />
-    </div>
-  );
-}
-
-export function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="card statcard" style={{ margin: 0, minWidth: 130 }}>
-      <div className="label">{label}</div>
-      <div className="value" style={{ fontSize: 18 }}>{value}</div>
-    </div>
+    <PageHeader
+      eyebrow="libvirt domain"
+      title={vm.name}
+      meta={<VmMeta vm={vm} running={running} />}
+      actions={<PowerBar vm={vm} running={running} busy={busy} op={op} />}
+    />
   );
 }
 
@@ -107,13 +100,13 @@ export function VmStats({ vm, live, cpuPct }: {
   vm: Detail; live: Live | undefined; cpuPct: number;
 }) {
   return (
-    <div className="row" style={{ marginTop: 16, gap: 14 }}>
-      <Stat label="vCPU" value={vcpuText(vm)} />
-      <Stat label="RAM" value={ramText(vm, live)} />
-      <Stat label="cpu now" value={`${cpuPct.toFixed(0)}%`} />
-      <Stat label="disk io" value={blocksText(live)} />
-      <Stat label="net" value={netsText(live)} />
-      <Stat label="autostart" value={vm.autostart ? 'on' : 'off'} />
-    </div>
+    <KpiGrid>
+      <Kpi label="vCPU" value={vcpuText(vm)} />
+      <Kpi label="RAM" value={ramText(vm, live)} />
+      <Kpi label="cpu now" value={`${cpuPct.toFixed(0)}%`} />
+      <Kpi label="disk io" value={blocksText(live)} />
+      <Kpi label="net" value={netsText(live)} />
+      <Kpi label="autostart" value={vm.autostart ? 'on' : 'off'} />
+    </KpiGrid>
   );
 }

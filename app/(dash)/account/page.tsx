@@ -3,6 +3,7 @@
  */
 'use client';
 
+import { PageHeader } from '@/app/ui/shell';
 import { DeletionCard, PasswordCard, ProfileCard, RequestsCard } from './cards';
 import { NetworkCard } from './network';
 import { useAccount } from './use';
@@ -12,8 +13,11 @@ export default function AccountPage() {
 
   return (
     <>
-      <h1>account</h1>
-      <div className="sub">profile, credentials, data</div>
+      <PageHeader
+        eyebrow="workspace / account"
+        title="Account"
+        meta="profile, credentials, data"
+      />
 
       <ProfileCard account={account} />
       <NetworkCard />

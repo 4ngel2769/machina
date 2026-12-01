@@ -4,6 +4,7 @@
 
 import Link from 'next/link';
 import { Ring, Empty } from '@/app/ui/loaders';
+import { Panel } from '@/app/ui/shell';
 import { bytes } from '../shared';
 import type { InstRow, Vm, VmPost } from './types';
 
@@ -27,18 +28,23 @@ function memCell(vm: Vm): string {
   return vm.memMb ? `${Math.round(vm.memMb / 1024)} GB` : '—';
 }
 
+function stateTag(state: string): React.ReactNode {
+  const color = state === 'running' ? 'green' : state === 'paused' ? 'amber' : '';
+  return <span className={`tag ${color}`}>{state}</span>;
+}
+
 function VmRow({ vm, busy, vmPost }: { vm: Vm; busy: string; vmPost: VmPost }) {
   const running = vm.state === 'running';
   const action = powerLabel(running);
   const label = `${vm.name} ${action}`;
   return (
     <tr key={vm.name}>
-      <td className="mono"><Link href={`/host/${encodeURIComponent(vm.name)}`}>{vm.name}</Link></td>
-      <td><span className={`badge ${running ? 'running' : 'stopped'}`}>{vm.state}</span></td>
+      <td className="num strong"><Link href={`/host/${encodeURIComponent(vm.name)}`}>{vm.name}</Link></td>
+      <td>{stateTag(vm.state)}</td>
       <td>{ownerCell(vm)}</td>
-      <td className="mono">{cpuCell(vm)}</td>
-      <td className="mono">{memCell(vm)}</td>
-      <td>{vm.persistent ? 'defined' : 'transient'}</td>
+      <td className="num">{cpuCell(vm)}</td>
+      <td className="num">{memCell(vm)}</td>
+      <td><span className="chipset">{vm.persistent ? <span className="tag">defined</span> : <span className="tag amber">transient</span>}</span></td>
       <td>{vm.autostart ? 'yes' : <span className="muted">no</span>}</td>
       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
         <button disabled={!!busy} onClick={() => vmPost(vm.name, { op: 'power', action }, label)}>
@@ -75,23 +81,28 @@ export function Machines({ vms, users, instances, owner, setOwner, busy, vmPost 
   busy: string;
   vmPost: VmPost;
 }) {
+  const running = vms.filter((vm) => vm.state === 'running').length;
   return (
-    <div className="card" style={{ marginTop: 16 }}>
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-        <h3 style={{ margin: 0 }}>{vms.length} machine{vms.length === 1 ? '' : 's'}</h3>
-        <OwnerSelect owner={owner} setOwner={setOwner} users={users} instances={instances} />
-      </div>
+    <Panel title={`${vms.length} machine${vms.length === 1 ? '' : 's'}`} actions={<OwnerSelect owner={owner} setOwner={setOwner} users={users} instances={instances} />}>
       {vms.length === 0 ? <Empty icon="server" text="no machines in this view" /> : (
-        <table>
-          <thead><tr>
-            <th>name</th><th>state</th><th>owner</th><th>vCPU</th><th>RAM</th><th>boot</th><th>autostart</th><th />
-          </tr></thead>
-          <tbody>
-            {vms.map((vm) => <VmRow key={vm.name} vm={vm} busy={busy} vmPost={vmPost} />)}
-          </tbody>
-        </table>
+        <div className="tablewrap">
+          <div className="dtable-wrap">
+            <table className="dtable">
+              <thead><tr>
+                <th>name</th><th>state</th><th>owner</th><th>vCPU</th><th>RAM</th><th>boot</th><th>autostart</th><th />
+              </tr></thead>
+              <tbody>
+                {vms.map((vm) => <VmRow key={vm.name} vm={vm} busy={busy} vmPost={vmPost} />)}
+              </tbody>
+            </table>
+          </div>
+          <div className="dtable-foot">
+            <span><strong>{vms.length}</strong> in view</span>
+            <span><strong>{running}</strong> running</span>
+          </div>
+        </div>
       )}
-    </div>
+    </Panel>
   );
 }
 

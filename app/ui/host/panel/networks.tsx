@@ -4,6 +4,7 @@
 
 import { useState } from 'react';
 import { Ring, Empty } from '@/app/ui/loaders';
+import { Panel } from '@/app/ui/shell';
 import { Field } from '../shared';
 import type { InstRow, Net, NetIp, NetPost } from './types';
 
@@ -102,13 +103,13 @@ function NetRow({ net, busy, netPost, onEdit, onDhcp }: {
   };
   return (
     <tr key={net.name}>
-      <td className="mono">{net.name}{net.domain ? <span className="muted"> · {net.domain}</span> : null}</td>
-      <td><span className={`badge ${net.active ? 'running' : 'stopped'}`}>{net.active ? 'active' : 'inactive'}</span></td>
+      <td className="num strong">{net.name}{net.domain ? <span className="muted"> · {net.domain}</span> : null}</td>
+      <td><span className={`tag ${net.active ? 'green' : ''}`}>{net.active ? 'active' : 'inactive'}</span></td>
       <td>{net.forward}</td>
-      <td className="mono muted">{net.bridge ?? '—'}</td>
-      <td className="mono">{addrCell(v4)}</td>
-      <td className="mono">{addrCell(v6)}</td>
-      <td className="mono muted">
+      <td className="num muted">{net.bridge ?? '—'}</td>
+      <td className="num">{addrCell(v4)}</td>
+      <td className="num">{addrCell(v6)}</td>
+      <td className="num muted">
         {dhcpCell(v4, reserved)}
         {reserved ? ` · ${reserved} reserved` : ''}
       </td>
@@ -222,21 +223,26 @@ function DhcpPanel({ net, instances, busy, netPost }: {
       </div>
       {hosts.length === 0 && <div className="muted" style={{ margin: '10px 0' }}>no static leases yet</div>}
       {hosts.length > 0 && (
-        <table style={{ marginTop: 8 }}>
-          <thead><tr><th>mac</th><th>ip</th><th>hostname</th><th /></tr></thead>
-          <tbody>
-            {hosts.map((host) => (
-              <tr key={host.mac + host.ip}>
-                <td className="mono">{host.mac}</td>
-                <td className="mono">{host.ip}</td>
-                <td>{host.name ?? <span className="muted">—</span>}</td>
-                <td style={{ textAlign: 'right' }}>
-                  <button onClick={() => netPost({ op: 'dhcpHost', name: net.name, action: 'remove', mac: host.mac, ip: host.ip }, 'remove reservation')}>remove</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="tablewrap" style={{ marginTop: 8 }}>
+          <div className="dtable-wrap">
+            <table className="dtable">
+              <thead><tr><th>mac</th><th>ip</th><th>hostname</th><th /></tr></thead>
+              <tbody>
+                {hosts.map((host) => (
+                  <tr key={host.mac + host.ip}>
+                    <td className="num">{host.mac}</td>
+                    <td className="num">{host.ip}</td>
+                    <td>{host.name ?? <span className="muted">—</span>}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button onClick={() => netPost({ op: 'dhcpHost', name: net.name, action: 'remove', mac: host.mac, ip: host.ip }, 'remove reservation')}>remove</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="dtable-foot"><span><strong>{hosts.length}</strong> static leases</span></div>
+        </div>
       )}
       <div className="row" style={{ marginTop: 12 }}>
         <Field label="machine (optional)">
@@ -262,35 +268,42 @@ export function Networks({ nets, instances, busy, netPost }: {
   const [dhcp, setDhcp] = useState<string | null>(null);
   const editing = nets.find((net) => net.name === edit);
   const leasing = nets.find((net) => net.name === dhcp);
+  const active = nets.filter((net) => net.active).length;
   const openEdit = (name: string) => { setEdit(edit === name ? null : name); setDhcp(null); };
   const openDhcp = (name: string) => { setDhcp(dhcp === name ? null : name); setEdit(null); };
   return (
-    <div className="card" style={{ marginTop: 16 }}>
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-        <h3 style={{ margin: 0 }}>{nets.length} virtual networks</h3>
-        <button className="primary" onClick={() => setCreate((open) => !open)}>{create ? 'close' : 'new network'}</button>
-      </div>
-
+    <Panel
+      title={`${nets.length} virtual networks`}
+      actions={<button className="primary" onClick={() => setCreate((open) => !open)}>{create ? 'close' : 'new network'}</button>}
+    >
       {create && <NetCreate busy={busy} netPost={netPost} onDone={() => setCreate(false)} />}
 
       {nets.length === 0 ? <Empty icon="network" text="no networks" /> : (
-        <table>
-          <thead><tr>
-            <th>name</th><th>state</th><th>mode</th><th>bridge</th><th>ipv4</th><th>ipv6</th><th>dhcp</th><th>auto</th><th />
-          </tr></thead>
-          <tbody>
-            {nets.map((net) => (
-              <NetRow
-                key={net.name} net={net} busy={busy} netPost={netPost}
-                onEdit={() => openEdit(net.name)} onDhcp={() => openDhcp(net.name)}
-              />
-            ))}
-          </tbody>
-        </table>
+        <div className="tablewrap">
+          <div className="dtable-wrap">
+            <table className="dtable">
+              <thead><tr>
+                <th>name</th><th>state</th><th>mode</th><th>bridge</th><th>ipv4</th><th>ipv6</th><th>dhcp</th><th>auto</th><th />
+              </tr></thead>
+              <tbody>
+                {nets.map((net) => (
+                  <NetRow
+                    key={net.name} net={net} busy={busy} netPost={netPost}
+                    onEdit={() => openEdit(net.name)} onDhcp={() => openDhcp(net.name)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="dtable-foot">
+            <span><strong>{nets.length}</strong> networks</span>
+            <span><strong>{active}</strong> active</span>
+          </div>
+        </div>
       )}
 
       {editing && <NetEdit net={editing} busy={busy} netPost={netPost} onDone={() => setEdit(null)} />}
       {leasing && <DhcpPanel net={leasing} instances={instances} busy={busy} netPost={netPost} />}
-    </div>
+    </Panel>
   );
 }

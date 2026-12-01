@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { DataGate } from '@/app/ui/datagate';
 import { Skeleton } from '@/app/ui/loaders';
+import { PageHeader } from '@/app/ui/shell';
 import { StatusCard } from './detail/header';
 import { TabBar, TabBody } from './detail/tabs';
 import { instanceIdFromPath, type Job, type Tab } from './detail/types';
@@ -36,10 +37,12 @@ function InstanceBody({ inst: instance, jobs, msg, busy, act, clone, exportDisk,
 }) {
   return (
     <>
-      <h1>{instance.name}</h1>
-      <div className="sub">
-        <span className="mono">{instance.id}</span> · {instance.planName?.name ?? instance.planId} · {instance.imageId}
-      </div>
+      <PageHeader
+        eyebrow="compute / instance"
+        title={instance.name}
+        live={instance.status === 'running'}
+        meta={<><span className="mono">{instance.id}</span> · {instance.planName?.name ?? instance.planId} · {instance.imageId}</>}
+      />
 
       <StatusCard instance={instance} busy={busy} msg={msg} act={act} clone={clone} exportDisk={exportDisk} />
 

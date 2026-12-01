@@ -2,12 +2,12 @@
  * Privacy notice page.
  */
 import Link from 'next/link';
+import { PageHeader } from '@/app/ui/shell';
 
 export default function PrivacyPage() {
   return (
     <>
-      <h1>privacy policy</h1>
-      <div className="sub">last updated 17 October 2026</div>
+      <PageHeader eyebrow="legal" title="Privacy policy" meta="last updated 17 October 2026" />
 
       <div className="card prose">
         <p>This platform runs on private infrastructure and collects the minimum data needed to operate accounts, virtual machines and billing. It is not a public service and is not indexed.</p>

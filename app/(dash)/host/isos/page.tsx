@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/app/ui/toast';
 import { DataGate } from '@/app/ui/datagate';
 import { Empty, Skeleton, useMinVisible } from '@/app/ui/loaders';
+import { PageHeader, Panel } from '@/app/ui/shell';
 
 type Iso = { name: string; sizeMb: number; mtime: number; sha256: string | null };
 type IsoList = { isos: Iso[]; maxIsoGb: number; maxIsoCount: number; maxIsoTotalGb: number };
@@ -63,7 +64,7 @@ function LimitsCard({ limits, onSaved }: { limits: IsoLimits | null; onSaved: (n
   const [draft, setDraft] = useState<IsoLimits | null>(null);
   const [busy, setBusy] = useState(false);
   const shown = draft ?? limits;
-  if (!shown) return <div className="card"><Skeleton h={90} /></div>;
+  if (!shown) return <Panel title="Library limits"><Skeleton h={90} /></Panel>;
 
   const field = (key: keyof IsoLimits, label: string) => (
     <div style={{ flex: '1 1 140px', minWidth: 140 }}>
@@ -87,12 +88,11 @@ function LimitsCard({ limits, onSaved }: { limits: IsoLimits | null; onSaved: (n
   };
 
   return (
-    <div className="card">
-      <h3>library limits</h3>
-      <div className="sub" style={{ marginTop: -6, marginBottom: 12 }}>
-        caps on the whole shelf — per-file size, file count and combined size. enforced on upload.
-      </div>
-      <div className="row" style={{ alignItems: 'flex-end' }}>
+    <Panel
+      title="Library limits"
+      sub="caps on the whole shelf — per-file size, file count and combined size. enforced on upload."
+    >
+      <div className="toolbar" style={{ alignItems: 'flex-end' }}>
         {field('maxIsoGb', 'max file (GB)')}
         {field('maxIsoCount', 'max files')}
         {field('maxIsoTotalGb', 'max total (GB)')}
@@ -100,7 +100,7 @@ function LimitsCard({ limits, onSaved }: { limits: IsoLimits | null; onSaved: (n
           {busy ? 'saving…' : 'save limits'}
         </button>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -146,10 +146,11 @@ export default function IsosPage() {
 
   return (
     <>
-      <h1>iso library</h1>
-      <div className="sub">
-        installer images on the host · {isos.length}/{list?.maxIsoCount ?? '—'} files · {fmtSize(totalMb)}/{list?.maxIsoTotalGb ?? '—'} GB
-      </div>
+      <PageHeader
+        eyebrow="host / library"
+        title="ISO library"
+        meta={`installer images on the host · ${isos.length}/${list?.maxIsoCount ?? '—'} files · ${fmtSize(totalMb)}/${list?.maxIsoTotalGb ?? '—'} GB`}
+      />
 
       <UploadBar busy={busy} onUpload={(file) => void upload(file)} />
       <LimitsCard limits={limits} onSaved={(next) => { setLimits(next); void load(); }} />

@@ -34,7 +34,7 @@ export function UserAdmin({
     <>
       <CreateForm send={admin.send} busy={admin.busy} />
 
-      <div className="muted" style={{ fontSize: 11, marginBottom: 12 }}>
+      <div className="panel-sub" style={{ marginBottom: 14 }}>
         New accounts start with the credit above (default $0.00) and a zero allocation,
         so they cannot provision anything until you set their quota in the panel above.
       </div>

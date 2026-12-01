@@ -5,14 +5,18 @@
 
 import { DeletionsCard, RequestsCard } from './cards';
 import { useAdminRequests } from '../use';
+import { PageHeader } from '@/app/ui/shell';
 
 export default function AdminRequestsPage() {
   const admin = useAdminRequests();
 
   return (
     <>
-      <h1>requests</h1>
-      <div className="sub">instance and deletion queues awaiting review</div>
+      <PageHeader
+        eyebrow="admin / queues"
+        title="Requests"
+        meta="instance and deletion queues awaiting review"
+      />
       <RequestsCard reqs={admin.reqs} reload={admin.load} />
       <DeletionsCard delReqs={admin.delReqs} reload={admin.load} />
     </>

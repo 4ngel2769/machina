@@ -1,6 +1,7 @@
 /** Tab strip and tab bodies for the container detail page. */
 'use client';
 
+import { TabStrip } from '@/app/ui/shell';
 import { LogsPanel } from './logs';
 import { ContainerConsole } from './console';
 import { StatsPanel } from './stats';
@@ -9,13 +10,11 @@ import { TAB_LABEL, TABS, type ContainerDetail, type ContainerStats, type Tab } 
 
 export function TabBar({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   return (
-    <div className="tabs">
-      {TABS.map((tabKey) => (
-        <button key={tabKey} onClick={() => setTab(tabKey)} className={tab === tabKey ? 'active' : ''}>
-          {TAB_LABEL[tabKey]}
-        </button>
-      ))}
-    </div>
+    <TabStrip
+      tabs={TABS.map((key) => ({ key, label: TAB_LABEL[key] }))}
+      value={tab}
+      onChange={setTab}
+    />
   );
 }
 

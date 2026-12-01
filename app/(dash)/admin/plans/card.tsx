@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Plan } from '../types';
+import { Panel } from '@/app/ui/shell';
 
 type Post = (body: object, label?: string) => Promise<void>;
 
@@ -13,13 +14,15 @@ function PlanRow({ plan, post, usedBy }: { plan: Plan; post: Post; usedBy: numbe
   useEffect(() => { setBw(String(plan.bandwidthGb ?? 0)); }, [plan.bandwidthGb]);
   return (
     <tr>
-      <td>
+      <td className="strong">
         {plan.name}
-        {plan.custom ? <span className="badge" title="one-off spec — not offered in the catalog">custom</span> : null}
+        {plan.custom ? <span className="tag violet" title="one-off spec — not offered in the catalog" style={{ marginLeft: 6 }}>custom</span> : null}
       </td>
-      <td>{plan.vcpu}</td><td>{plan.ramMb / 1024}GB</td><td>{plan.diskGb}GB</td>
-      <td className="mono">{(plan.hourlyRateCents / 100).toFixed(2)}</td>
-      <td className="mono">{Math.round(plan.monthlyCapMin / 60)}h</td>
+      <td className="num">{plan.vcpu}</td>
+      <td className="num">{plan.ramMb / 1024}GB</td>
+      <td className="num">{plan.diskGb}GB</td>
+      <td className="num">{(plan.hourlyRateCents / 100).toFixed(2)}</td>
+      <td className="num">{Math.round(plan.monthlyCapMin / 60)}h</td>
       <td>
         <input className="mono" style={{ width: 70 }} value={bw} onChange={(event) => setBw(event.target.value)} />
       </td>
@@ -46,17 +49,25 @@ function PlanRow({ plan, post, usedBy }: { plan: Plan; post: Post; usedBy: numbe
 export function PlansCard({ plans, planUsage, post }: {
   plans: Plan[]; planUsage: Record<string, number>; post: Post;
 }) {
+  const custom = plans.filter((plan) => plan.custom).length;
   return (
-    <div className="card">
-      <h3>plans</h3>
-      <table>
-        <thead><tr><th>name</th><th>vcpu</th><th>ram</th><th>disk</th><th>$/h</th><th>cap/h</th><th>bw GB/mo</th><th /></tr></thead>
-        <tbody>
-          {plans.map((plan) => (
-            <PlanRow key={plan.id} plan={plan} post={post} usedBy={planUsage[plan.id] ?? 0} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Panel title="Plans" sub="rates, caps and monthly bandwidth quotas">
+      <div className="tablewrap">
+        <div className="dtable-wrap">
+          <table className="dtable">
+            <thead><tr><th>name</th><th>vcpu</th><th>ram</th><th>disk</th><th>$/h</th><th>cap/h</th><th>bw GB/mo</th><th /></tr></thead>
+            <tbody>
+              {plans.map((plan) => (
+                <PlanRow key={plan.id} plan={plan} post={post} usedBy={planUsage[plan.id] ?? 0} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="dtable-foot">
+          <span><strong>{plans.length}</strong> plans</span>
+          <span><strong>{custom}</strong> custom</span>
+        </div>
+      </div>
+    </Panel>
   );
 }

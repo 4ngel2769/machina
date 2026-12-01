@@ -5,14 +5,18 @@
 
 import { ImagesCard } from './card';
 import { useAdminImages } from '../use';
+import { PageHeader } from '@/app/ui/shell';
 
 export default function AdminImagesPage() {
   const admin = useAdminImages();
 
   return (
     <>
-      <h1>images</h1>
-      <div className="sub">qcow2 library, sync and import</div>
+      <PageHeader
+        eyebrow="admin / library"
+        title="Images"
+        meta="qcow2 library, sync and import"
+      />
       <ImagesCard imgs={admin.imgs} post={admin.post} onImport={admin.importImage} />
     </>
   );

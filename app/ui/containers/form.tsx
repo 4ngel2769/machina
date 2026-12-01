@@ -2,6 +2,7 @@
 
 'use client';
 
+import { Panel } from '@/app/ui/shell';
 import type { useContainerActions } from './actions';
 
 type Actions = ReturnType<typeof useContainerActions>;
@@ -10,8 +11,7 @@ export function CreateForm({ form, setForm, busy, create, tenant = false }: Pick
   const set = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [key]: event.target.value });
   return (
-    <div className="card" style={{ marginTop: 12 }}>
-      <h3>create a container</h3>
+    <Panel title="create a container">
       <div className="muted" style={{ marginBottom: 10 }}>
         {tenant
           ? 'Runs on your private docker network — no published ports, reachable only from this host.'
@@ -35,6 +35,6 @@ export function CreateForm({ form, setForm, busy, create, tenant = false }: Pick
         )}
         <button disabled={!!busy || !form.name || !form.image} onClick={() => void create()}>{busy === 'create' ? 'creating…' : 'create'}</button>
       </div>
-    </div>
+    </Panel>
   );
 }

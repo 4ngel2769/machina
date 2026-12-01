@@ -9,9 +9,9 @@
  * Conflating them is how you either lock a customer out while the box is idle,
  * or hand out VMs until the host swaps. Both are wrong.
  *
- * COUNTING RULE: usage counts EVERY instance the user owns, not just running
- * ones. A stopped VM still holds a qcow2 overlay, still has an IP leased, and
- * still costs disk on the pool. Counting only running VMs would let a user
+ * COUNTING RULE: include every instance the user owns. Stopped VMs still hold
+ * a qcow2 overlay, still have an IP leased, and
+ * still cost disk on the pool. Counting only running VMs would let a user
  * stop everything, create a hundred, and then start them all at once.
  */
 

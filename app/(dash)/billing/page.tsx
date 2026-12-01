@@ -3,6 +3,7 @@
  */
 'use client';
 
+import { PageHeader } from '@/app/ui/shell';
 import { BalanceCard, ForecastCard, LedgerCard, PasswordCard } from './cards';
 import { useBilling } from './use';
 
@@ -11,8 +12,11 @@ export default function BillingPage() {
 
   return (
     <>
-      <h1>billing</h1>
-      <div className="sub">balance, usage forecast, ledger, credentials</div>
+      <PageHeader
+        eyebrow="workspace / billing"
+        title="Billing"
+        meta="balance, usage forecast, ledger, credentials"
+      />
 
       <BalanceCard billing={billing} />
       <ForecastCard billing={billing} />

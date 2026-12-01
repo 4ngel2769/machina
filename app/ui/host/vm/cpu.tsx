@@ -2,6 +2,7 @@
 
 'use client';
 
+import { Panel } from '@/app/ui/shell';
 import { Field } from '../shared';
 import { ArrowRightIcon } from '@/app/ui/icons';
 import type { Detail, Op } from './types';
@@ -47,14 +48,13 @@ function bootWith(vm: Detail, device: string): string[] {
 export function CpuCard({ vm, busy, op }: { vm: Detail; busy: string; op: Op }) {
   const model = vm.cpuModel ? `model ${vm.cpuModel} · ` : '';
   return (
-    <div className="card" style={{ marginTop: 16 }}>
-      <h3>cpu</h3>
+    <Panel title="cpu">
       <CpuTopology vm={vm} busy={busy} op={op} />
       <div className="muted" style={{ marginTop: 8 }}>
         {model}
         structural changes are written to the stored config and apply at next start; memory also applies live when the guest allows it.
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -67,8 +67,7 @@ export function BootCard({ vm, op }: { vm: Detail; op: Op }) {
     void op({ op: 'boot', order: [...rest, first] }, 'boot order');
   };
   return (
-    <div className="card" style={{ marginTop: 14 }}>
-      <h3>boot &amp; lifecycle</h3>
+    <Panel title="boot &amp; lifecycle">
       <div className="row">
         <Field label="boot order">
           <select value="" onChange={(event) => add(event.target.value)}>
@@ -99,6 +98,6 @@ export function BootCard({ vm, op }: { vm: Detail; op: Op }) {
       <div className="muted" style={{ marginTop: 8 }}>
         The watchdog needs the i6300esb driver and a running watchdog service inside the guest, or it will never fire.
       </div>
-    </div>
+    </Panel>
   );
 }
